@@ -274,12 +274,13 @@
       cc: "cc"
     };
 
+    // 訊息間隔 0.3 秒
     const messageDelay = 300;
 
     const wait = ms =>
       new Promise(resolve => setTimeout(resolve, ms));
 
-    // 儲存已完成的群組 ID
+    // 儲存已完成的聊天室 ID
     const storageKey = "ntut_ilife_completed_chat_v1";
 
     // ==========================
@@ -326,6 +327,9 @@
     let isPlaying = false;
     let isOpening = false;
 
+    // 用來防止舊訊息控制捲動位置
+    let latestScrollToken = 0;
+
     // ==========================
     // 載入 TalkJS SDK
     // ==========================
@@ -347,6 +351,7 @@
       }
 
       return sdkPromise;
+
     }
 
     // ==========================
@@ -393,6 +398,7 @@
       });
 
       return preparePromise;
+
     }
 
     // ==========================
@@ -556,8 +562,76 @@
       );
 
       chatArea.className = "";
-
       chatArea.replaceChildren(chatbox);
+
+      return chatbox;
+
+    }
+
+    // ==========================
+    // 新增：自動跟隨最新訊息
+    // ==========================
+
+    async function scrollToMessage(messageId) {
+
+      if (!messageId) return;
+
+      const chatbox =
+        chatArea.querySelector("t-chatbox");
+
+      if (!chatbox) return;
+
+      // 每次新訊息都更新序號
+      // 避免舊訊息在後面又把畫面往上拉
+      const scrollToken = ++latestScrollToken;
+
+      // TalkJS 畫面可能比 API 訊息稍慢更新
+      // 所以最多重試 8 次
+      for (let attempt = 0; attempt < 8; attempt++) {
+
+        if (scrollToken !== latestScrollToken) {
+          return;
+        }
+
+        if (!chatbox.isConnected) {
+          return;
+        }
+
+        await wait(100);
+
+        if (scrollToken !== latestScrollToken) {
+          return;
+        }
+
+        try {
+
+          if (typeof chatbox.focusMessage !== "function") {
+            continue;
+          }
+
+          const result =
+            await chatbox.focusMessage(messageId);
+
+          // 找到訊息，代表已經捲動成功
+          if (result) {
+            return;
+          }
+
+        } catch (error) {
+
+          // 如果聊天室還沒準備好
+          // 下一次再嘗試
+
+          if (attempt === 7) {
+            console.warn(
+              "自動捲動未成功：",
+              error
+            );
+          }
+
+        }
+
+      }
 
     }
 
@@ -572,7 +646,7 @@
 
       try {
 
-        // ufo 等 1.5 秒按第一個 😭
+        // ufo 1.5 秒後按 😭
         await wait(1500);
 
         await senderSessions.ufo
@@ -581,7 +655,7 @@
           .reactions("😭")
           .add();
 
-        // 再等 0.5 秒 cc 按第二個
+        // cc 再隔 0.5 秒按 😭
         await wait(500);
 
         await senderSessions.cc
@@ -612,7 +686,10 @@
       isPlaying = true;
       resetBtn.disabled = true;
 
-      // 新的播放不沿用舊紀錄
+      // 取消之前尚未完成的捲動操作
+      latestScrollToken++;
+
+      // 手動重播時不沿用舊紀錄
       localStorage.removeItem(storageKey);
       activeConversationId = null;
 
@@ -644,7 +721,7 @@
 
         await showChatbox(conversationId);
 
-        // 依序發送劇本
+        // 逐則播放全部 19 則訊息
         for (const msg of presetMessages) {
 
           await wait(messageDelay);
@@ -656,6 +733,24 @@
           const sentMessage =
             await senderConversation.send(msg.text);
 
+          // 新增：每傳完一則
+          // 就嘗試自動捲動到最新訊息
+          if (sentMessage?.id) {
+
+            // 不阻塞下一則訊息的發送
+            // 捲動會在旁邊自動執行
+            scrollToMessage(sentMessage.id)
+              .catch(error =>
+                console.warn(
+                  "自動捲動發生問題：",
+                  error
+                )
+              );
+
+          }
+
+          // 指定的下雨訊息
+          // 加上兩個 😭 回應
           if (
             msg.reaction &&
             sentMessage?.id
@@ -670,7 +765,7 @@
 
         }
 
-        // 全部傳送完成後才儲存
+        // 播放完成才記住群組
         localStorage.setItem(
           storageKey,
           conversationId
@@ -685,7 +780,6 @@
           error
         );
 
-        // 若聊天室尚未成功顯示，提供錯誤提示
         if (!chatArea.querySelector("t-chatbox")) {
 
           chatArea.className = "error-message";
@@ -719,17 +813,17 @@
 
       try {
 
-        // 聊天室已在畫面上
-        // 返回再進來時直接顯示
+        // 如果聊天室已存在
+        // 返回後再進來直接看到原本內容
         if (chatArea.querySelector("t-chatbox")) {
           return;
         }
 
-        // 如果已經有完整聊天紀錄
-        // 就讀取原本的群組
         const savedId =
           localStorage.getItem(storageKey);
 
+        // 曾經載入完成
+        // 就顯示既有 TalkJS 聊天紀錄
         if (savedId) {
 
           activeConversationId = savedId;
@@ -739,7 +833,7 @@
           return;
         }
 
-        // 第一次進入才開始播放
+        // 第一次進入才逐則播放
         await createAndPlayChat();
 
       } catch (error) {
@@ -750,6 +844,7 @@
         );
 
         chatArea.className = "error-message";
+
         chatArea.textContent =
           "無法載入聊天室，請按 ↻ 重試。";
 
@@ -765,11 +860,11 @@
     // 按鈕功能
     // ==========================
 
-    // 點擊群組
+    // 點群組進入聊天室
     openGroup.onclick = enterGroup;
 
     // 返回群組列表
-    // 不清除訊息、不停止播放
+    // 不刪除已顯示的聊天室
     backBtn.onclick = () => {
 
       chatPage.style.display = "none";
@@ -777,7 +872,7 @@
 
     };
 
-    // 只有按 ↻ 才重播
+    // 按 ↻ 才重新播放
     resetBtn.onclick = async () => {
 
       if (isPlaying || isOpening) return;
@@ -792,7 +887,7 @@
 
     updatePreview();
 
-    // 背景預先載入 TalkJS
+    // 網站開啟時背景準備 TalkJS
     prepareTalkJS().catch(error => {
 
       console.warn(
