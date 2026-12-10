@@ -322,8 +322,7 @@
     let sdkPromise = null;
     let preparePromise = null;
 
-    let activeConversationId =
-      localStorage.getItem(storageKey);
+    let activeConversationId = null;
 
     let isPlaying = false;
     let isOpening = false;
@@ -801,7 +800,11 @@
     // 網頁初始化
     // ==========================
 
-    updatePreview();
+    // 每次進入網站都清除上次的紀錄
+localStorage.removeItem(storageKey);
+activeConversationId = null;
+
+updatePreview();
 
     // 網站開啟時背景準備 TalkJS
     prepareTalkJS().catch(error => {
