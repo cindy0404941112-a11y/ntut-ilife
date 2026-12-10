@@ -223,7 +223,8 @@
 
         </div>
 
-        <span id="unread" class="unread">19</span>
+        <!-- 修改：未讀數字從 19 改成 5 -->
+        <span id="unread" class="unread">5</span>
 
       </button>
 
@@ -326,9 +327,6 @@
 
     let isPlaying = false;
     let isOpening = false;
-
-    // 用來防止舊訊息控制捲動位置
-    let latestScrollToken = 0;
 
     // ==========================
     // 載入 TalkJS SDK
@@ -569,73 +567,6 @@
     }
 
     // ==========================
-    // 新增：自動跟隨最新訊息
-    // ==========================
-
-    async function scrollToMessage(messageId) {
-
-      if (!messageId) return;
-
-      const chatbox =
-        chatArea.querySelector("t-chatbox");
-
-      if (!chatbox) return;
-
-      // 每次新訊息都更新序號
-      // 避免舊訊息在後面又把畫面往上拉
-      const scrollToken = ++latestScrollToken;
-
-      // TalkJS 畫面可能比 API 訊息稍慢更新
-      // 所以最多重試 8 次
-      for (let attempt = 0; attempt < 8; attempt++) {
-
-        if (scrollToken !== latestScrollToken) {
-          return;
-        }
-
-        if (!chatbox.isConnected) {
-          return;
-        }
-
-        await wait(100);
-
-        if (scrollToken !== latestScrollToken) {
-          return;
-        }
-
-        try {
-
-          if (typeof chatbox.focusMessage !== "function") {
-            continue;
-          }
-
-          const result =
-            await chatbox.focusMessage(messageId);
-
-          // 找到訊息，代表已經捲動成功
-          if (result) {
-            return;
-          }
-
-        } catch (error) {
-
-          // 如果聊天室還沒準備好
-          // 下一次再嘗試
-
-          if (attempt === 7) {
-            console.warn(
-              "自動捲動未成功：",
-              error
-            );
-          }
-
-        }
-
-      }
-
-    }
-
-    // ==========================
     // Emoji 回應
     // ==========================
 
@@ -686,9 +617,6 @@
       isPlaying = true;
       resetBtn.disabled = true;
 
-      // 取消之前尚未完成的捲動操作
-      latestScrollToken++;
-
       // 手動重播時不沿用舊紀錄
       localStorage.removeItem(storageKey);
       activeConversationId = null;
@@ -733,21 +661,9 @@
           const sentMessage =
             await senderConversation.send(msg.text);
 
-          // 新增：每傳完一則
-          // 就嘗試自動捲動到最新訊息
-          if (sentMessage?.id) {
-
-            // 不阻塞下一則訊息的發送
-            // 捲動會在旁邊自動執行
-            scrollToMessage(sentMessage.id)
-              .catch(error =>
-                console.warn(
-                  "自動捲動發生問題：",
-                  error
-                )
-              );
-
-          }
+          // 修改：
+          // 不再使用 focusMessage()
+          // 避免每則訊息出現藍色焦點框
 
           // 指定的下雨訊息
           // 加上兩個 😭 回應
