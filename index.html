@@ -20,113 +20,211 @@
   </script>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       font-family: Arial, sans-serif;
       background: #edf4fb;
       margin: 0;
-      padding: 10px;
-      text-align: center;
+      padding: 12px;
+      color: #263d50;
+    }
+
+    .app {
+      max-width: 850px;
+      margin: 0 auto;
     }
 
     .top-bar {
-      max-width: 850px;
-      margin: 5px auto 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      padding: 10px 5px 18px;
     }
 
     .user-info {
       background: white;
-      padding: 12px 20px;
-      border-radius: 25px;
+      padding: 9px 15px;
+      border-radius: 22px;
       color: #386b91;
-      box-shadow: 0 2px 8px #00000010;
+      font-size: 13px;
+    }
+
+    .group-list {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 3px 15px #0000000a;
+    }
+
+    .group-item {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: 14px;
+      padding: 18px;
+      border: none;
+      background: white;
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    .group-item:hover {
+      background: #f2f7fc;
+    }
+
+    .avatar {
+      width: 53px;
+      height: 53px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: #d8e8f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+    }
+
+    .group-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .group-title {
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 7px;
+    }
+
+    .preview {
+      font-size: 13px;
+      color: #7890a0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .unread {
+      background: #f26d78;
+      color: white;
+      font-size: 11px;
+      border-radius: 20px;
+      padding: 5px 7px;
+      flex-shrink: 0;
+    }
+
+    .chat-page {
+      display: none;
+    }
+
+    .chat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chat-title {
       font-size: 15px;
+      font-weight: bold;
     }
 
-    .user-info strong {
-      color: #245579;
-    }
-
-    button {
+    .back-btn, .reset-btn {
+      border: none;
       background: #386b91;
       color: white;
-      border: none;
-      padding: 8px 13px;
+      padding: 7px 12px;
       border-radius: 8px;
-      font-size: 13px;
       cursor: pointer;
-      min-width: 40px;
+      font-size: 13px;
     }
 
-    button:hover {
-      background: #285473;
+    .reset-btn {
+      min-width: 36px;
+      font-size: 18px;
     }
 
-    button:disabled {
-      background: #aab8c5;
+    .reset-btn:disabled {
+      opacity: 0.5;
       cursor: default;
+    }
+
+    .loading {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      font-size: 14px;
+      color: #7890a0;
     }
 
     t-chatbox {
       display: block;
       width: 100%;
-      max-width: 850px;
       height: 75vh;
       min-height: 450px;
-      margin: 10px auto;
     }
 
     @media (max-width: 550px) {
-      .top-bar {
-        gap: 10px;
-      }
-
-      .user-info {
-        padding: 9px 12px;
-        font-size: 12px;
-      }
-
-      button {
-        font-size: 12px;
-        padding: 8px;
-      }
+      .group-item { padding: 13px; gap: 10px; }
+      .avatar { width: 45px; height: 45px; }
+      .group-title { font-size: 14px; }
+      .chat-title { font-size: 13px; }
     }
   </style>
 </head>
 
 <body>
+  <div class="app">
 
-  <div class="top-bar">
-
-    <div class="user-info">
-      目前登入：<strong>ufo🛸</strong>
+    <div class="top-bar">
+      <div class="user-info">
+        目前登入：<strong>ufo🛸</strong>
+      </div>
     </div>
 
-    <button id="presetBtn" disabled>
-      載入新訊息
-    </button>
+    <!-- 群組列表：立即顯示，不用等 TalkJS -->
+    <div id="groupList" class="group-list">
+      <button id="openGroup" class="group-item">
+        <div class="avatar">💬</div>
 
-  </div>
+        <div class="group-info">
+          <div class="group-title">互動設計專題群組</div>
+          <div class="preview">
+            ㄚ祈：欸我們12/18是不是要開專題會議
+          </div>
+        </div>
 
-  <div id="chat-area">
-    正在載入聊天室...
+        <span class="unread">19</span>
+      </button>
+    </div>
+
+    <!-- 點群組後才顯示 -->
+    <div id="chatPage" class="chat-page">
+
+      <div class="chat-header">
+        <button id="backBtn" class="back-btn">
+          ← 返回
+        </button>
+
+        <div class="chat-title">互動設計專題群組</div>
+
+        <button id="resetBtn" class="reset-btn"
+                title="重新載入" disabled>
+          ↻
+        </button>
+      </div>
+
+      <div id="chatArea" class="loading">
+        正在連線聊天室...
+      </div>
+
+    </div>
   </div>
 
   <script type="module">
-
-    import "@talkjs/web-components";
-    import { getTalkSession } from "@talkjs/core";
-
-    // ==========================
-    // TalkJS 基本設定
-    // ==========================
 
     const appId = "tiw342QB";
     const userId = "ufo";
@@ -138,386 +236,317 @@
       cc: "cc"
     };
 
-    // 每則訊息間隔 0.3 秒
+    // 一般訊息等待 0.3 秒
     const messageDelay = 300;
 
-    const wait = (ms) =>
+    const wait = ms =>
       new Promise(resolve => setTimeout(resolve, ms));
 
-    const session = getTalkSession({
-      appId,
-      userId
-    });
+    const groupList = document.getElementById("groupList");
+    const chatPage = document.getElementById("chatPage");
+    const chatArea = document.getElementById("chatArea");
+    const openGroup = document.getElementById("openGroup");
+    const backBtn = document.getElementById("backBtn");
+    const resetBtn = document.getElementById("resetBtn");
 
-    const presetBtn =
-      document.getElementById("presetBtn");
-
-    const area =
-      document.getElementById("chat-area");
-
-    let conversationId = "";
+    let currentRun = 0;
     let isPlaying = false;
+    let senderSessions = null;
+    let mainSession = null;
 
-    // ==========================
-    // 建立新測試群組 ID
-    // ==========================
+    // 延後載入 TalkJS，避免阻塞群組預覽畫面
+    let sdkPromise = null;
 
-    function createConversationId() {
-
-      return "ntut_ufo_replay_" +
-        Date.now() + "_" +
-        Math.random().toString(36).slice(2, 10);
-
-    }
-
-    // ==========================
-    // 建立所有角色
-    // ==========================
-
-    async function createUsers() {
-
-      await session.currentUser.createIfNotExists({
-        name: users[userId]
-      });
-
-      for (const id of Object.keys(users)) {
-
-        if (id !== userId) {
-
-          await session.user(id).createIfNotExists({
-            name: users[id]
-          });
-
-        }
-
+    function loadSDK() {
+      if (!sdkPromise) {
+        sdkPromise = Promise.all([
+          import("@talkjs/web-components"),
+          import("@talkjs/core")
+        ]).then(([, core]) => core);
       }
-
+      return sdkPromise;
     }
 
     // ==========================
-    // 建立空白聊天室
-    // ==========================
-
-    async function createNewChat() {
-
-      conversationId = createConversationId();
-
-      const conversation =
-        session.conversation(conversationId);
-
-      await conversation.createIfNotExists({
-        subject: "互動設計專題群組"
-      });
-
-      // 加入三位模擬角色
-      for (const id of Object.keys(users)) {
-
-        if (id !== userId) {
-
-          await conversation
-            .participant(id)
-            .createIfNotExists();
-
-        }
-
-      }
-
-      // 顯示 TalkJS 聊天室
-      const chatbox =
-        document.createElement("t-chatbox");
-
-      chatbox.setAttribute("app-id", appId);
-      chatbox.setAttribute("user-id", userId);
-
-      chatbox.setAttribute(
-        "conversation-id",
-        conversationId
-      );
-
-      area.replaceChildren(chatbox);
-
-      return conversationId;
-
-    }
-
-    // ==========================
-    // 預設聊天內容
+    // 預設對話
     // ==========================
 
     const presetMessages = [
-
       {
         user: "aqi",
         text: "欸我們12/18是不是要開專題會議"
       },
-
       {
         user: "ann",
         text: "不是原本說12/17嗎"
       },
-
       {
         user: "aqi",
         text: "對 但12/17有人不能到 所以要改時間"
       },
-
       {
         user: "ann",
         text: "ㄜ我12/18有點不想出門欸"
       },
-
       {
         user: "cc",
         text: "根本沒有這樣的偷懶理由好嗎"
       },
-
       {
         user: "aqi",
         text: "你只是怕了"
       },
-
       {
         user: "ann",
         text: "這誰不怕 看氣象預報說會下雨ㄟ😭",
-
-        // ufo🛸 對這則訊息按哭泣表情
-        reaction: {
-          user: "ufo",
-          emoji: "😭"
-        }
+        reaction: true
       },
-
       {
         user: "aqi",
         text: "那很虐了"
       },
-
       {
         user: "ann",
         text: "欸我雨傘放圖書館外面直接消失超扯"
       },
-
       {
         user: "cc",
         text: "真假 那你怎麼辦:0"
       },
-
       {
         user: "aqi",
         text: "先不要歪樓啦 我們到底哪天開會"
       },
-
       {
         user: "cc",
         text: "那12/18下午3點大家都可以嗎"
       },
-
-      // ufo🛸 本人回覆
       {
         user: "ufo",
         text: "收到🫡"
       },
-
       {
         user: "ann",
         text: "我可以🏊🏊"
       },
-
       {
         user: "aqi",
         text: "歐給"
       },
-
       {
         user: "ann",
         text: "那地點勒"
       },
-
       {
         user: "cc",
         text: "設計館302教室!"
       },
-
       {
         user: "cc",
         text: "原本12/17的取消喔"
       },
-
       {
         user: "aqi",
         text: "太有效率了我們"
       }
-
     ];
 
     // ==========================
-    // 自動載入預設對話
+    // 初始化 TalkJS
     // ==========================
 
-    async function playConversation() {
+    async function prepareTalkJS() {
+
+      if (senderSessions) return;
+
+      const { getTalkSession } = await loadSDK();
+
+      const sessions = {};
+
+      for (const id of Object.keys(users)) {
+        sessions[id] = getTalkSession({
+          appId,
+          userId: id
+        });
+      }
+
+      // 所有角色只建立一次
+      await Promise.all(
+        Object.keys(users).map(id =>
+          sessions[id].currentUser.createIfNotExists({
+            name: users[id]
+          })
+        )
+      );
+
+      senderSessions = sessions;
+      mainSession = sessions[userId];
+    }
+
+    function createConversationId() {
+      return "ntut_ufo_replay_" +
+        Date.now() + "_" +
+        Math.random().toString(36).slice(2, 10);
+    }
+
+    // ==========================
+    // Emoji 回應
+    // ==========================
+
+    async function addReactions(conversationId, messageId, run) {
+
+      // ufo 等 1.5 秒才按
+      await wait(1500);
+      if (run !== currentRun) return;
+
+      try {
+        await senderSessions.ufo
+          .conversation(conversationId)
+          .message(messageId)
+          .reactions("😭")
+          .add();
+
+        // cc 稍晚再按，累加到 2
+        await wait(500);
+        if (run !== currentRun) return;
+
+        await senderSessions.cc
+          .conversation(conversationId)
+          .message(messageId)
+          .reactions("😭")
+          .add();
+
+      } catch (error) {
+        console.warn("表情回應失敗：", error);
+      }
+    }
+
+    // ==========================
+    // 進入群組並自動發送訊息
+    // ==========================
+
+    async function startChat() {
 
       if (isPlaying) return;
 
+      const run = ++currentRun;
       isPlaying = true;
 
-      presetBtn.disabled = true;
-      presetBtn.textContent = "載入中...";
+      groupList.style.display = "none";
+      chatPage.style.display = "block";
+
+      chatArea.className = "loading";
+      chatArea.textContent = "正在連線聊天室...";
+      resetBtn.disabled = true;
 
       try {
 
-        // 每次建立新聊天室
-        const newId = await createNewChat();
+        await prepareTalkJS();
+        if (run !== currentRun) return;
 
-        // 等待畫面初始化
+        const conversationId = createConversationId();
+
+        const conversation =
+          mainSession.conversation(conversationId);
+
+        await conversation.createIfNotExists({
+          subject: "互動設計專題群組"
+        });
+
+        // 一次加入其他三位角色
+        await Promise.all(
+          ["aqi", "ann", "cc"].map(id =>
+            conversation.participant(id).createIfNotExists()
+          )
+        );
+
+        if (run !== currentRun) return;
+
+        const chatbox =
+          document.createElement("t-chatbox");
+
+        chatbox.setAttribute("app-id", appId);
+        chatbox.setAttribute("user-id", userId);
+        chatbox.setAttribute(
+          "conversation-id",
+          conversationId
+        );
+
+        chatArea.className = "";
+        chatArea.replaceChildren(chatbox);
+
+        // 讓聊天室開始掛載
         await wait(300);
 
-        // 依照劇本逐則發送
+        // 逐條發送訊息
         for (const msg of presetMessages) {
 
-          // 如果是 ufo，就使用目前登入的 session
-          // 其他角色則使用各自的 session
-          const senderSession =
-            msg.user === userId
-              ? session
-              : getTalkSession({
-                  appId,
-                  userId: msg.user
-                });
+          if (run !== currentRun) return;
 
-          await senderSession.currentUser
-            .createIfNotExists({
-              name: users[msg.user]
-            });
+          await wait(messageDelay);
+          if (run !== currentRun) return;
 
           const senderConversation =
-            senderSession.conversation(newId);
+            senderSessions[msg.user].conversation(conversationId);
 
-          await senderConversation.createIfNotExists({
-            subject: "互動設計專題群組"
-          });
-
-          // 每一則訊息間隔 300 毫秒
-          await wait(messageDelay);
-
-          // 發送訊息，並取得這則訊息的參照
           const sentMessage =
             await senderConversation.send(msg.text);
 
-          // 如果這則訊息需要表情回應
-          if (msg.reaction) {
-
-            try {
-
-              // 先等一下，讓訊息出現在畫面上
-              await wait(1500);
-
-              // 由 ufo🛸 對指定訊息按 Emoji
-              const reactionSession =
-                msg.reaction.user === userId
-                  ? session
-                  : getTalkSession({
-                      appId,
-                      userId: msg.reaction.user
-                    });
-
-              const reactionConversation =
-                reactionSession.conversation(newId);
-
-              const targetMessage =
-                reactionConversation.message(
-                  sentMessage.id
-                );
-
-              
-await targetMessage
-  .reactions(msg.reaction.emoji)
-  .add();
-
-// 第一個人按完後，等待 1.5 秒
-await wait(500);
-
-// 第二個人 cc 也按哭泣表情
-const ccSession = getTalkSession({
-  appId,
-  userId: "cc"
-});
-
-const ccConversation =
-  ccSession.conversation(newId);
-
-await ccConversation
-  .message(sentMessage.id)
-  .reactions("😭")
-  .add();
-
-
-            } catch (reactionError) {
-
-              // 如果表情回應失敗，其他訊息仍繼續發送
-              console.warn(
-                "Emoji 回應失敗：",
-                reactionError
-              );
-
-            }
-
+          // 原本的表情反應保留
+          if (msg.reaction && sentMessage?.id) {
+            await addReactions(
+              conversationId,
+              sentMessage.id,
+              run
+            );
           }
-
         }
-
-        // 載入完成後顯示 ↻
-        presetBtn.textContent = "↻";
-        presetBtn.title = "重新載入訊息";
-
-        presetBtn.setAttribute(
-          "aria-label",
-          "重新載入訊息"
-        );
 
       } catch (error) {
 
-        console.error("載入失敗：", error);
+        console.error("聊天室載入失敗：", error);
 
-        presetBtn.textContent = "重試";
-
-        alert("載入失敗，請查看 Console");
+        if (run === currentRun) {
+          chatArea.className = "loading";
+          chatArea.textContent =
+            "連線失敗，請按 ↻ 再試一次。";
+        }
 
       } finally {
 
-        isPlaying = false;
-        presetBtn.disabled = false;
+        if (run === currentRun) {
+          isPlaying = false;
+          resetBtn.disabled = false;
+        }
 
       }
-
     }
 
-    // 按鈕觸發載入
-    presetBtn.onclick = playConversation;
-
     // ==========================
-    // 網頁初始化
+    // 按鈕功能
     // ==========================
 
-    try {
+    openGroup.onclick = startChat;
 
-      await createUsers();
+    resetBtn.onclick = async () => {
+      if (isPlaying) return;
+      await startChat();
+    };
 
-      await createNewChat();
+    backBtn.onclick = () => {
 
-      presetBtn.disabled = false;
-      presetBtn.textContent = "載入新訊息";
+      // 停止這次播放，返回群組列表
+      currentRun++;
 
-    } catch (error) {
+      isPlaying = false;
+      resetBtn.disabled = true;
 
-      console.error("初始化失敗：", error);
+      chatPage.style.display = "none";
+      groupList.style.display = "block";
 
-      area.textContent = "聊天室載入失敗";
-
-      presetBtn.textContent = "載入失敗";
-
-    }
+      chatArea.replaceChildren();
+    };
 
   </script>
-
 </body>
 </html>
