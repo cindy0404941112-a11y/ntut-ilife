@@ -64,6 +64,15 @@
   @keyframes appear{from{opacity:0}to{opacity:1}}
   @keyframes pulse{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
   @media(prefers-reduced-motion:reduce){#chatArea[aria-busy="true"]::before{animation:none}}
+  @media(max-width:600px){
+    body{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+    .app{display:flex;flex-direction:column;height:calc(100dvh - clamp(14px,4vw,48px) - max(15px,env(safe-area-inset-bottom)))}
+    .top,#home{flex:none}
+    #chatPage{--chat-display:flex;flex:1;min-height:0;flex-direction:column}
+    #chatPage > :not(#chatArea){flex:none}
+    #chatArea,#chatArea:empty[aria-busy="true"]{flex:1;min-height:0;height:auto}
+    #chatArea t-chatbox{height:100%;min-height:0}
+  }
   @media(max-width:540px){
     .top{gap:9px;margin-bottom:16px}
     .pill{font-size:12px}
@@ -111,7 +120,7 @@ const rooms = [
       {user:"ann",text:"ㄜ我12/18有點不想出門欸"},
       {user:"cc",text:"根本沒有這樣的偷懶理由好嗎"},
       {user:"aqi",text:"你只是怕了"},
-      {user:"ann",text:"這誰不怕 看氣象預報說會下雨ㄟ😭",reaction:true},
+      {user:"ann",text:"這誰不怕 看氣象預報說會下雨ㄟ😭",reaction:{emoji:"😭",by:["ufo","cc"]}},
       {user:"aqi",text:"那很虐了"},
       {user:"ann",text:"欸我雨傘放圖書館外面直接消失超扯"},
       {user:"cc",text:"真假 那你怎麼辦:0"},
@@ -143,7 +152,16 @@ Kevin`},
       {user:"kevin",pdf:"HCI-Sample.pdf"},
       {user:"uc",text:"Does the demo count toward the 4–5 minutes?"},
       {user:"kevin",text:"Yes, please include the demo in your presentation time."},
-      {user:"cc",text:"Thanks! We'll rehearse with the video tonight."}
+      {user:"cc",text:"Thanks! We'll rehearse with the video tonight."},
+      {user:"kevin",text:`[Reminder] Final project submission due December 21 at 23:59
+
+Hi everyone,
+
+Please upload both your presentation slides and demo video by the deadline. After uploading, open the slides and play the video to check that both files work.
+
+If your team has already submitted both files and checked them, you’re all set!
+
+Kevin`}
     ]
   },
   {
@@ -172,22 +190,19 @@ Kevin`},
     ]
   },
   {
-    key:"unity", members:5, color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:9,
-    users:{wang:"阿翔",hsu:"許仔",li:"小梨",ufo:"ufo🛸"},
+    key:"unity", members:5, color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:5, waitForReply:true,
+    users:{wang:"阿翔",hsu:"許仔",aqi:"ㄚ祈",ufo:"ufo🛸",cc:"cc"},
     messages:[
-      {user:"wang",text:"新學餐那家雞腿飯到底誰說不用排的"},
-      {user:"wang",text:"我從樓梯就開始排了欸"},
-      {user:"hsu",text:"我啊"},
-      {user:"hsu",text:"我十點半去的"},
-      {user:"ufo",text:"那時候我們在上課欸"},
-      {user:"hsu",text:"群名念一次"},
-      {user:"li",text:"阿翔你還在排嗎 幫我帶一份"},
-      {user:"wang",text:"來不及了"},
-      {user:"wang",text:"我排了十五分鐘才發現這排是等取餐的"},
-      {user:"ufo",text:"笑死 那你現在在哪"},
-      {user:"wang",text:"隔壁買麵"},
-      {user:"hsu",text:"那我也要一碗"},
-      {user:"wang",text:"你們手機裡的我是不是叫吳柏毅"}
+      {user:"aqi",text:"欸有人知道下禮拜的設計史小考範圍是什麼嗎"},
+      {user:"cc",text:"我早八都沒在上欸！"},
+      {user:"hsu",text:"啊，我也是……哈哈"},
+      {user:"wang",text:"哇，你們也是？"},
+      {user:"aqi",text:"我們好好相處吧！",reaction:{emoji:"🤡",instant:true,by:["wang","hsu","cc"]}},
+      {user:"ufo",manual:true},
+      {user:"hsu",text:"等一下 我剛去翻老師的公告"},
+      {user:"hsu",text:"【設計史｜課程異動】\n下禮拜的設計史小考取消，改為博物館參訪。\n請於 2026/12/24（四）上午 8:30 在國立臺灣博物館本館正門集合，參訪至 12:00 結束。當天直接到館，不用先到教室。"},
+      {user:"aqi",text:"所以不用讀了？？？"},
+      {user:"cc",text:"不是吧我家到那邊要快兩小時車程欸......"}
     ]
   }
 ];
@@ -281,7 +296,7 @@ function prepareUser(id){
     const ready=loadSDK().then(async({getTalkSession})=>{
       const session=sessions[id]??=getTalkSession({appId,userId:id});
       const user=session.currentUser, profile={name:users[id]};
-      if(["wang","hsu","li"].includes(id)){
+      if(["wang","hsu"].includes(id)){
         try{return await user.set(profile);}
         catch(e){console.warn("暱稱更新失敗",id,e);}
       }
@@ -483,11 +498,27 @@ async function playRoom(state){
       state.chatbox=chatbox;
       if(currentKey===room.key)mountChat(state);
     };
-    if(room.interactive)reveal();
+    let opening=room.waitForReply;
+    if(room.interactive&&!opening)reveal();
     for(const [index,msg] of room.messages.entries()){
       if(expired(state))return;
 
-      if(room.interactive && index>0)await wait(msg.user===viewer?1200:300);
+      if(msg.manual){
+        // 先把前面的訊息和表情都送完，再開放使用者親自回覆。
+        await new Promise(resolve=>{
+          const resume=()=>{
+            chatbox.removeEventListener("sendMessage",resume);
+            state.cancelWait=null;
+            resolve();
+          };
+          state.cancelWait=resume;
+          chatbox.addEventListener("sendMessage",resume);
+          reveal();
+        });
+        opening=false;
+        continue;
+      }
+      if(room.interactive&&!opening&&index>0)await wait(msg.user===viewer?1200:300);
       if(expired(state))return;
       if(msg.image||msg.pdf){
         await sendAttachment(state,msg);
@@ -497,15 +528,22 @@ async function playRoom(state){
       }
       const sent=await sessions[msg.user].conversation(id).send(msg.text);
       if(expired(state))return;
-      if(!state.chatbox&&!(poster&&index===0))reveal();
+      if(!opening&&!state.chatbox&&!(poster&&index===0))reveal();
       if(sent?.id)state.lastMessageId=sent.id;
       if(msg.reaction && sent?.id){
-        try{
-          if(room.interactive)await wait(300);if(expired(state))return;
-          await sessions.ufo.conversation(id).message(sent.id).reactions("😭").add();
-          if(room.interactive)await wait(120);if(expired(state))return;
-          await sessions.cc.conversation(id).message(sent.id).reactions("😭").add();
-        }catch(e){console.warn("Emoji 反應未成功",e);}
+        const {emoji,by,instant}=msg.reaction;
+        const react=async user=>{
+          if(expired(state))return;
+          try{
+            await sessions[user].conversation(id).message(sent.id).reactions(emoji).add();
+          }catch(e){console.warn("Emoji 反應未成功",user,e);}
+        };
+        if(instant)await Promise.all(by.map(react));
+        else for(const [i,user] of by.entries()){
+          if(room.interactive)await wait(i===0?300:120);
+          if(expired(state))return;
+          await react(user);
+        }
       }
     }
     if(expired(state))return;
@@ -528,7 +566,7 @@ function openRoom(room){
   $("resetAll").hidden=true;
   currentKey=room.key;
   $("home").style.display="none";
-  $("chatPage").style.display="block";
+  $("chatPage").style.display="var(--chat-display, block)";
   $("chatName").textContent=roomLabel(room);
   $("roomPhoto").querySelector("img").src=photo(room);
   $("roomPhoto").onclick=()=>choosePhoto(room);
@@ -567,6 +605,7 @@ $("back").onclick=()=>{
 $("resetAll").onclick=()=>{
   // 重置全部課程，但不刪 TalkJS 伺服器上的舊訊息。
   version++;
+  for(const state of roomStates.values())state.cancelWait?.();
   roomStates.clear();
   currentKey=null;
   $("chatArea").replaceChildren();
