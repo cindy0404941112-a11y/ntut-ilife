@@ -1,822 +1,584 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>NTUT iLife 聊天室</title>
-
-  <link rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.19/default.css">
-
-  <script type="importmap">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NTUT iLife</title>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@talkjs/core@1.13.0" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.19" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.19/default.css">
+<script type="importmap">
+{"imports":{"@talkjs/web-components":"https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.19","@talkjs/core":"https://cdn.jsdelivr.net/npm/@talkjs/core@1.13.0"}}
+</script>
+<style>
+  *{box-sizing:border-box}
+  :root{--ink:#111;--lime:#c0df2d;--green:#21df08;--line:1.5px solid var(--ink)}
+  body{font-family:Arial,"Microsoft JhengHei",sans-serif;background:#e6e6e6;color:var(--ink);margin:0;padding:clamp(14px,4vw,48px)}
+  .app{max-width:850px;margin:auto}
+  .top{display:flex;align-items:center;gap:12px;margin:0 0 26px}
+  h1{font:400 clamp(28px,6vw,58px)/1.12 Impact,"Arial Black",sans-serif;letter-spacing:.045em;word-spacing:.12em;margin:0 auto 0 0;padding-bottom:5px;border-bottom:8px solid var(--green)}
+  .pill{font-size:14px}
+  .panel,#chatArea{background:white;border:var(--line);border-radius:18px;box-shadow:4px 5px 0 var(--ink);overflow:hidden}
+  button{font:inherit;color:inherit}
+  .room{display:flex;align-items:center;width:100%;gap:16px;padding:22px;border:0;border-bottom:1px solid #bbb;background:white;text-align:left;cursor:pointer}
+  .room:last-child{border-bottom:0}
+  .room:hover{background:#f6fbe3}
+  .roomRow{display:flex;align-items:center;padding-left:18px;border-bottom:1px solid #bbb}
+  .roomRow:last-child{border:0}
+  .roomRow:hover,.roomRow:hover .room{background:#f6fbe3}
+  .roomRow .room{min-width:0;flex:1;padding-left:14px}
+  .avatar{display:block;width:56px;height:56px;flex:none;padding:0;border:0;background:none;border-radius:50%;cursor:pointer}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+  .avatar:hover,.avatar:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+  .roomTitle{display:flex;align-items:center;gap:9px;min-width:0}
+  .roomTitle .avatar{width:38px;height:38px}
+  .info{flex:1;min-width:0}
+  .name{font-weight:800;font-size:18px;margin-bottom:6px}
+  .preview{font-size:14px;color:#555;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .badge{background:var(--lime);border:1px solid;border-radius:20px;font:bold 13px Arial;padding:5px 8px;min-width:28px;text-align:center}
+  button.icon{background:white;border:var(--line);border-radius:13px;min-width:42px;height:40px;cursor:pointer;font:bold 23px Arial}
+  #resetAll,#bottom,button.icon:hover{background:var(--lime)}
+  button.icon:active{transform:translateY(2px)}
+  button.icon:disabled{opacity:.4}
+  button.back{font-size:13px;min-width:auto;padding:0 12px}
+  #chatPage{display:none}
+  .chatHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .chatName{font-weight:800;font-size:18px}
+  #chatArea{min-height:450px}
+  t-chatbox{--t-color-brand-primary:#c0df2d;--t-color-brand-primary-fg:#101010;--t-color-brand-primary-hover:#b2d024;--t-color-brand-primary-active:#a6c325;--t-color-text:#111;--t-color-bg:#fff;--t-color-bg-muted:#eee;--t-color-border:#aaa;--t-color-border-focus:#111;--t-font-family:Arial,"Microsoft JhengHei",sans-serif;display:block;height:calc(100dvh - 220px);min-height:450px;width:100%}
+  #status{display:none;font-size:12px;color:#7890a0;margin:8px 0}
+  #status.error{display:block}
+  #status.error{color:#b34c58}
+  .chatName{text-align:center;overflow-wrap:anywhere}
+  .chatHead button{flex:none}
+  #chatArea:empty{display:none}
+  #chatArea:empty[aria-busy="true"]{display:grid;place-items:center;height:calc(100dvh - 220px)}
+  #chatArea{position:relative}
+  #chatArea[aria-busy="true"] t-chatbox{visibility:hidden}
+  #chatArea[aria-busy="true"]::before{
+    position:absolute;inset:0;margin:auto;
+    content:"";width:10px;height:10px;border-radius:50%;background:var(--lime);
+    box-shadow:-18px 0 var(--ink),18px 0 var(--ink);
+    animation:appear .15s .18s both,pulse .65s .18s ease-in-out infinite alternate
+  }
+  @keyframes appear{from{opacity:0}to{opacity:1}}
+  @keyframes pulse{from{transform:translateY(3px)}to{transform:translateY(-4px)}}
+  @media(prefers-reduced-motion:reduce){#chatArea[aria-busy="true"]::before{animation:none}}
+  @media(max-width:540px){
+    .top{gap:9px;margin-bottom:16px}
+    .pill{font-size:12px}
+    .pill span{display:none}
+    h1{border-width:5px}
+    .room{gap:10px;padding:16px 12px}
+    .avatar{width:44px;height:44px;font-size:22px;border-radius:13px}
+    .name,.chatName{font-size:16px}
+    .preview{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1>NTUT iLife</h1>
+    <span class="pill"><span>目前登入：</span><b>ufo🛸</b></span>
+    <button id="resetAll" class="icon" title="全部重置" aria-label="全部重置">↻</button>
+  </div>
+  <input type="file" id="chooseAvatar" accept="image/jpeg,image/png,image/webp" hidden>
+  <div id="home" class="panel"></div>
+  <section id="chatPage">
+    <div class="chatHead">
+      <button id="back" class="icon back" title="返回" aria-label="返回">← 返回</button>
+      <div class="roomTitle"><button id="roomPhoto" class="avatar" aria-label="更換群組頭像"><img alt=""></button><span id="chatName" class="chatName"></span></div>
+      <button id="bottom" class="icon" title="至底" aria-label="至底">↓</button>
+    </div>
+    <div id="status"></div>
+    <div id="chatArea"></div>
+  </section>
+</div>
+<script type="module">
+// ===== ① 只要改這裡的群組名稱、預覽和對話 =====
+// users 設定角色。圖片放在網頁旁，訊息寫成 {user:"campus",image:"免費便當.png"},
+// 要新增訊息：複製一行 {user:"aqi",text:"內容"}, 即可。
+const rooms = [
   {
-    "imports": {
-      "@talkjs/web-components": "https://cdn.jsdelivr.net/npm/@talkjs/web-components@0.3.19",
-      "@talkjs/core": "https://cdn.jsdelivr.net/npm/@talkjs/core@1.13.0"
+    key:"design", color:"#ff83db", interactive:true, title:"互動設計專題", unread:5,
+    users:{ufo:"ufo🛸",aqi:"ㄚ祈",ann:"安( ﾉ w<｡ )",cc:"cc"},
+    messages:[
+      {user:"aqi",text:"欸我們12/18是不是要開專題會議"},
+      {user:"ann",text:"不是原本說12/17嗎"},
+      {user:"aqi",text:"對 但12/17有人不能到 所以要改時間"},
+      {user:"ann",text:"ㄜ我12/18有點不想出門欸"},
+      {user:"cc",text:"根本沒有這樣的偷懶理由好嗎"},
+      {user:"aqi",text:"你只是怕了"},
+      {user:"ann",text:"這誰不怕 看氣象預報說會下雨ㄟ😭",reaction:true},
+      {user:"aqi",text:"那很虐了"},
+      {user:"ann",text:"欸我雨傘放圖書館外面直接消失超扯"},
+      {user:"cc",text:"真假 那你怎麼辦:0"},
+      {user:"aqi",text:"先不要歪樓啦 我們到底哪天開會"},
+      {user:"cc",text:"那12/18下午3點大家都可以嗎"},
+      {user:"ufo",text:"收到🫡"},
+      {user:"ann",text:"我可以🏊🏊"},
+      {user:"aqi",text:"歐給"},
+      {user:"ann",text:"那地點勒"},
+      {user:"cc",text:"設計館302教室!"},
+      {user:"cc",text:"原本12/17的取消喔"},
+      {user:"aqi",text:"太有效率了我們"}
+    ]
+  },
+  {
+    key:"hci", color:"#719dff", title:"Intelligent HCI", members:67,
+    users:{kevin:"TA | Kevin",uc:"陳UC",cc:"cc"},
+    messages:[
+      {user:"kevin",text:`Dear students,
+
+Please submit your team's slides and demo video by 23:59 on December 21. Make sure the video plays correctly before submitting.
+
+Final presentations will begin at 10:00 AM on December 22 in Room 302, Design Building. Each team will have 4–5 minutes to present in English. Please focus on the interaction you designed and show how a user completes one task.
+
+I’ve attached a sample presentation outline. You can adapt it to your own project.
+
+Best,
+Kevin`},
+      {user:"kevin",pdf:"HCI-Sample.pdf"},
+      {user:"uc",text:"Does the demo count toward the 4–5 minutes?"},
+      {user:"kevin",text:"Yes, please include the demo in your presentation time."},
+      {user:"cc",text:"Thanks! We'll rehearse with the video tonight."}
+    ]
+  },
+  {
+    key:"freshmen", openingImage:true, color:"#96fa9d", title:"2026 北科大新生群",
+    users:{campus:"校園活動資訊站",zhe:"機械一甲｜阿哲",ee:"電子系新生",jay:"資工二｜Jay",yu:"工設二｜小魚",yen:"阿彥",ann:"安( ﾉ w<｡ )"},
+    messages:[
+      {user:"campus",text:`【校園講座】大學生的職涯探索
+2026/12/23（三）12:10–13:30
+共同科館 B1 演講廳
+前 50 名完成報名並出席者可領取免費便當。`},
+      {user:"campus",image:"免費便當.png"},
+      {user:"zhe",text:"請問機械系大一也可以報名嗎？"},
+      {user:"campus",text:"可以，歡迎各系同學參加！"},
+      {user:"yu",text:"借版賣書～微積分第九版 $250，前面幾章有鉛筆筆記，校內面交！"},
+      {user:"zhe",text:"請問是英文版的嗎"},
+      {user:"yu",text:"對！怕買錯的話可以私我 我拍封面給你看"},
+      {user:"zhe",text:"已私 感謝🙏"},
+      {user:"yen",text:"有人修過通識的生態保護嗎 廖老師好不好過🥹"},
+      {user:"jay",text:"北科佛祖"},
+      {user:"yen",text:"好 這四個字就夠了"},
+      {user:"yu",text:"欸但心得還是要交啦哈哈哈"},
+      {user:"ann",text:"不好意思想問一下 有人看到一把透明雨傘嗎🥲 我前幾天放在圖書館外面的傘架就不見了"},
+      {user:"ee",text:"是白色握把的嗎？昨天有看到一把放在傘架旁邊"},
+      {user:"jay",text:"可以去圖書館服務台問問，有人撿到會送去那邊"},
+      {user:"ann",text:"對是白色的！我下課去問問看 謝謝你們🥹"}
+    ]
+  },
+  {
+    key:"unity", color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:9,
+    users:{wang:"阿翔",hsu:"許仔",li:"小梨",ufo:"ufo🛸"},
+    messages:[
+      {user:"wang",text:"新學餐那家雞腿飯到底誰說不用排的"},
+      {user:"wang",text:"我從樓梯就開始排了欸"},
+      {user:"hsu",text:"我啊"},
+      {user:"hsu",text:"我十點半去的"},
+      {user:"ufo",text:"那時候我們在上課欸"},
+      {user:"hsu",text:"群名念一次"},
+      {user:"li",text:"阿翔你還在排嗎 幫我帶一份"},
+      {user:"wang",text:"來不及了"},
+      {user:"wang",text:"我排了十五分鐘才發現這排是等取餐的"},
+      {user:"ufo",text:"笑死 那你現在在哪"},
+      {user:"wang",text:"隔壁買麵"},
+      {user:"hsu",text:"那我也要一碗"},
+      {user:"wang",text:"你們手機裡的我是不是叫吳柏毅"}
+    ]
+  }
+];
+
+// ===== ② TalkJS：沿用原本可以傳送的版本 =====
+const appId="tiw342QB", viewer="ufo";
+const users=Object.assign({},...rooms.map(room=>room.users));
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const $=id=>document.getElementById(id);
+const sessions={}, userReady=new Map();
+let sdkPromise, currentKey=null, version=0;
+const roomStates=new Map();
+
+const roomLabel=room=>room.title+(room.members?" ("+room.members+")":"");
+// 可在 rooms 裡設 avatar:"自訂圖片.jpg"。手動選的照片只保存在本機。
+const art={
+  design:'<path fill="#ff7147" d="M0 62 48 8l43 86H0Z"/><circle fill="#fadd63" cx="67" cy="34" r="25"/><path stroke="#262144" stroke-width="7" stroke-linecap="round" fill="none" d="M21 66Q13 30 34 34T48 63T73 51"/>',
+  hci:'<circle cx="50" cy="50" r="39" fill="#25244b"/><g fill="none" stroke="#a9ffeb" stroke-width="3"><ellipse cx="50" cy="50" rx="39" ry="15" transform="rotate(-38 50 50)"/><ellipse cx="50" cy="50" rx="39" ry="15" transform="rotate(38 50 50)"/></g><circle cx="50" cy="50" r="9" fill="#fff"/>',
+  freshmen:'<path fill="#9edbff" d="M0 0h100v100H0z"/><circle fill="#fff1bc" cx="74" cy="24" r="15"/><path fill="#bf5740" d="M0 45h27V32L50 16l23 16v13h27v55H0z"/><path fill="#fff1cf" d="M0 44h100v5H0zM25 32l25-18 25 18-3 4-22-15-22 15zM38 87V63a12 12 0 0 1 24 0v24z"/><path stroke="#235845" stroke-width="28" stroke-linecap="round" d="M10 67v31m80-31v31"/><path fill="#17404a" d="M43 87V64a7 7 0 0 1 14 0v23z"/>',
+  unity:'<path fill="#fff7e6" d="M13 80V20L36 34Q50 30 64 34L87 20v60Q50 109 13 80"/><path fill="#de7338" d="M13 20l24 14-24 23zM87 20 63 34l24 22z"/><path stroke="#40251c" stroke-width="6" stroke-linecap="round" d="M26 56h10m28 0h10"/><path fill="#40251c" d="M44 64h12l-6 7z"/><path stroke="#40251c" fill="none" stroke-width="3" d="M38 71q5 8 12 0 7 8 12 0"/>'
+};
+const photoKey=room=>"ntut.avatar."+room.key;
+function photo(room){
+  try{const saved=localStorage.getItem(photoKey(room));if(saved)return saved;}catch{}
+  return room.avatar||"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+room.color+'"/>'+art[room.key]+'</svg>');
+}
+let editingRoom;
+function choosePhoto(room){
+  editingRoom=room;
+  $("chooseAvatar").value="";
+  $("chooseAvatar").click();
+}
+$("chooseAvatar").onchange=async event=>{
+  const file=event.target.files[0],room=editingRoom;
+  if(!file||!room)return;
+  try{
+    const bitmap=await createImageBitmap(file);
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=320;
+    const size=Math.min(bitmap.width,bitmap.height);
+    canvas.getContext("2d").drawImage(bitmap,(bitmap.width-size)/2,(bitmap.height-size)/2,size,size,0,0,320,320);
+    bitmap.close();
+    const src=canvas.toDataURL("image/webp",.9);
+    try{localStorage.setItem(photoKey(room),src);}
+    catch{room.avatar=src;alert("瀏覽器無法儲存，這次更換只在目前頁面有效。");}
+    renderHome();
+    if(currentKey===room.key)$("roomPhoto").querySelector("img").src=src;
+  }catch{alert("無法讀取圖片，請改用 JPG 或 PNG。");}
+};
+function renderHome(){
+  $("home").replaceChildren();
+  for(const room of rooms){
+    const state=roomStates.get(room.key), last=state?.completed;
+    const button=document.createElement("button");
+    button.className="room";
+    const row=document.createElement("div");row.className="roomRow";
+    const avatar=document.createElement("button");avatar.className="avatar";
+    avatar.title="更換「"+room.title+"」頭像";
+    avatar.setAttribute("aria-label",avatar.title);
+    const img=document.createElement("img");img.alt="";img.src=photo(room);
+    avatar.append(img);avatar.onclick=()=>choosePhoto(room);
+    const info=document.createElement("div"); info.className="info";
+    const name=document.createElement("div"); name.className="name"; name.textContent=roomLabel(room);
+    const preview=document.createElement("div"); preview.className="preview";
+    const msg=last?room.messages.at(-1):room.messages[0];
+    preview.textContent=`${users[msg.user]}：${msg.text??"［圖片］"}`;
+    info.append(name,preview);button.append(info);
+    if(!state?.read){const badge=document.createElement("span");badge.className="badge";badge.textContent=room.interactive?room.unread:room.messages.length;button.append(badge);}
+    button.onpointerenter=()=>{
+      for(const id of Object.keys(room.users))prepareUser(id).catch(()=>{});
+    };
+    button.onclick=()=>openRoom(room);
+    row.append(avatar,button);$("home").append(row);
+  }
+}
+
+function loadSDK(){
+  return sdkPromise??=(Promise.all([
+    import("@talkjs/web-components"),import("@talkjs/core")
+  ]).then(([,core])=>core).catch(e=>{sdkPromise=null;throw e;}));
+}
+// 每個帳號共用一個初始化請求，進房只等該群需要的帳號。
+function prepareUser(id){
+  if(!userReady.has(id)){
+    const ready=loadSDK().then(async({getTalkSession})=>{
+      const session=sessions[id]??=getTalkSession({appId,userId:id});
+      const user=session.currentUser, profile={name:users[id]};
+      if(["wang","hsu","li"].includes(id)){
+        try{return await user.set(profile);}
+        catch(e){console.warn("暱稱更新失敗",id,e);}
+      }
+      await user.createIfNotExists(profile);
+    }).catch(e=>{userReady.delete(id);throw e;});
+    userReady.set(id,ready);
+  }
+  return userReady.get(id);
+}
+const expired=(state)=>state.version!==version;
+function setStatus(state,message,isError=false){
+  state.status=message;state.error=isError;
+  if(currentKey===state.room.key){$("status").textContent=isError?message:"";$("status").classList.toggle("error",isError);}
+}
+// file:// 無法直接 fetch 本機圖片，改由一般 script 載入同一張 PNG 的備份。
+async function readChatImage(url,signal){
+  const isPoster=url.href===new URL("免費便當.png",document.baseURI).href;
+  if(url.protocol!=="file:"||!isPoster){
+    try{
+      const response=await fetch(url,{signal});
+      if(!response.ok)throw Error("HTTP "+response.status);
+      const blob=await response.blob();
+      if(!blob.type.startsWith("image/")||!blob.size)throw Error("圖片格式錯誤");
+      return blob;
+    }catch(e){
+      if(!isPoster||signal.aborted)throw e;
+      console.warn("原圖無法讀取，使用備份",e);
     }
   }
-  </script>
-
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: Arial, sans-serif;
-      background: #edf4fb;
-      margin: 0;
-      padding: 12px;
-      color: #263d50;
-    }
-
-    .app {
-      max-width: 850px;
-      margin: 0 auto;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      padding: 10px 5px 18px;
-    }
-
-    .user-info {
-      background: white;
-      padding: 9px 15px;
-      border-radius: 22px;
-      color: #386b91;
-      font-size: 13px;
-    }
-
-    .group-list {
-      background: white;
-      border-radius: 15px;
-      overflow: hidden;
-      box-shadow: 0 3px 15px #0000000a;
-    }
-
-    .group-item {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      gap: 14px;
-      padding: 18px;
-      border: none;
-      background: white;
-      text-align: left;
-      cursor: pointer;
-      color: inherit;
-    }
-
-    .group-item:hover {
-      background: #f2f7fc;
-    }
-
-    .avatar {
-      width: 53px;
-      height: 53px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      background: #d8e8f6;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-    }
-
-    .group-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .group-title {
-      font-size: 16px;
-      font-weight: bold;
-      margin-bottom: 7px;
-    }
-
-    .preview {
-      font-size: 13px;
-      color: #7890a0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-
-    .unread {
-      background: #f26d78;
-      color: white;
-      font-size: 11px;
-      border-radius: 20px;
-      padding: 5px 7px;
-      flex-shrink: 0;
-    }
-
-    .chat-page {
-      display: none;
-    }
-
-    .chat-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .chat-title {
-      font-size: 15px;
-      font-weight: bold;
-    }
-
-    .back-btn,
-    .reset-btn {
-      border: none;
-      background: #386b91;
-      color: white;
-      padding: 7px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    .reset-btn {
-      min-width: 36px;
-      font-size: 18px;
-    }
-
-    .reset-btn:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-
-    #chatArea {
-      min-height: 450px;
-    }
-
-    t-chatbox {
-      display: block;
-      width: 100%;
-      height: 75vh;
-      min-height: 450px;
-    }
-
-    .error-message {
-      padding: 20px;
-      text-align: center;
-      background: white;
-      border-radius: 12px;
-      color: #7890a0;
-    }
-
-    @media (max-width: 550px) {
-      .group-item {
-        padding: 13px;
-        gap: 10px;
-      }
-
-      .avatar {
-        width: 45px;
-        height: 45px;
-      }
-
-      .group-title {
-        font-size: 14px;
-      }
-
-      .chat-title {
-        font-size: 13px;
-      }
-    }
-  </style>
-</head>
-
-<body>
-
-  <div class="app">
-
-    <div class="top-bar">
-      <div class="user-info">
-        目前登入：<strong>ufo🛸</strong>
-      </div>
-    </div>
-
-    <!-- 群組列表 -->
-    <div id="groupList" class="group-list">
-
-      <button id="openGroup" class="group-item">
-
-        <div class="avatar">💬</div>
-
-        <div class="group-info">
-
-          <div class="group-title">
-            互動設計專題群組
-          </div>
-
-          <div id="preview" class="preview">
-            ㄚ祈：欸我們12/18是不是要開專題會議
-          </div>
-
-        </div>
-
-        <!-- 修改：未讀數字從 19 改成 5 -->
-        <span id="unread" class="unread">5</span>
-
-      </button>
-
-    </div>
-
-    <!-- 聊天室 -->
-    <div id="chatPage" class="chat-page">
-
-      <div class="chat-header">
-
-        <button id="backBtn" class="back-btn">
-          ← 返回
-        </button>
-
-        <div class="chat-title">
-          互動設計專題群組
-        </div>
-
-        <button
-          id="resetBtn"
-          class="reset-btn"
-          title="重新播放訊息"
-          aria-label="重新播放訊息">
-          ↻
-        </button>
-
-      </div>
-
-      <div id="chatArea"></div>
-
-    </div>
-
-  </div>
-
-  <script type="module">
-
-    // ==========================
-    // 基本設定
-    // ==========================
-
-    const appId = "tiw342QB";
-    const userId = "ufo";
-
-    const users = {
-      ufo: "ufo🛸",
-      aqi: "ㄚ祈",
-      ann: "安( ﾉ w<｡ )",
-      cc: "cc"
-    };
-
-    // 訊息間隔 0.3 秒
-    const messageDelay = 300;
-
-    const wait = ms =>
-      new Promise(resolve => setTimeout(resolve, ms));
-
-    // 儲存已完成的聊天室 ID
-    const storageKey = "ntut_ilife_completed_chat_v1";
-
-    // ==========================
-    // 畫面元素
-    // ==========================
-
-    const groupList =
-      document.getElementById("groupList");
-
-    const chatPage =
-      document.getElementById("chatPage");
-
-    const chatArea =
-      document.getElementById("chatArea");
-
-    const openGroup =
-      document.getElementById("openGroup");
-
-    const backBtn =
-      document.getElementById("backBtn");
-
-    const resetBtn =
-      document.getElementById("resetBtn");
-
-    const unread =
-      document.getElementById("unread");
-
-    const preview =
-      document.getElementById("preview");
-
-    // ==========================
-    // 執行狀態
-    // ==========================
-
-    let senderSessions = null;
-    let mainSession = null;
-
-    let sdkPromise = null;
-    let preparePromise = null;
-
-    let activeConversationId = null;
-
-    let isPlaying = false;
-    let isOpening = false;
-
-    // ==========================
-    // 載入 TalkJS SDK
-    // ==========================
-
-    function loadSDK() {
-
-      if (!sdkPromise) {
-
-        sdkPromise = Promise.all([
-          import("@talkjs/web-components"),
-          import("@talkjs/core")
-        ])
-        .then(([, core]) => core)
-        .catch(error => {
-          sdkPromise = null;
-          throw error;
-        });
-
-      }
-
-      return sdkPromise;
-
-    }
-
-    // ==========================
-    // 預先建立使用者
-    // ==========================
-
-    function prepareTalkJS() {
-
-      if (preparePromise) {
-        return preparePromise;
-      }
-
-      preparePromise = (async () => {
-
-        const { getTalkSession } =
-          await loadSDK();
-
-        const sessions = {};
-
-        for (const id of Object.keys(users)) {
-
-          sessions[id] = getTalkSession({
-            appId,
-            userId: id
-          });
-
-        }
-
-        await Promise.all(
-          Object.keys(users).map(id =>
-            sessions[id].currentUser
-              .createIfNotExists({
-                name: users[id]
-              })
-          )
-        );
-
-        senderSessions = sessions;
-        mainSession = sessions[userId];
-
-      })().catch(error => {
-        preparePromise = null;
-        throw error;
-      });
-
-      return preparePromise;
-
-    }
-
-    // ==========================
-    // 更新群組預覽
-    // ==========================
-
-    function updatePreview() {
-
-      if (localStorage.getItem(storageKey)) {
-
-        unread.style.display = "none";
-
-        preview.textContent =
-          "ㄚ祈：太有效率了我們";
-
-      } else {
-
-        unread.style.display = "inline-block";
-
-        preview.textContent =
-          "ㄚ祈：欸我們12/18是不是要開專題會議";
-
-      }
-
-    }
-
-    // ==========================
-    // 預設聊天內容
-    // ==========================
-
-    const presetMessages = [
-
-      {
-        user: "aqi",
-        text: "欸我們12/18是不是要開專題會議"
-      },
-
-      {
-        user: "ann",
-        text: "不是原本說12/17嗎"
-      },
-
-      {
-        user: "aqi",
-        text: "對 但12/17有人不能到 所以要改時間"
-      },
-
-      {
-        user: "ann",
-        text: "ㄜ我12/18有點不想出門欸"
-      },
-
-      {
-        user: "cc",
-        text: "根本沒有這樣的偷懶理由好嗎"
-      },
-
-      {
-        user: "aqi",
-        text: "你只是怕了"
-      },
-
-      {
-        user: "ann",
-        text: "這誰不怕 看氣象預報說會下雨ㄟ😭",
-        reaction: true
-      },
-
-      {
-        user: "aqi",
-        text: "那很虐了"
-      },
-
-      {
-        user: "ann",
-        text: "欸我雨傘放圖書館外面直接消失超扯"
-      },
-
-      {
-        user: "cc",
-        text: "真假 那你怎麼辦:0"
-      },
-
-      {
-        user: "aqi",
-        text: "先不要歪樓啦 我們到底哪天開會"
-      },
-
-      {
-        user: "cc",
-        text: "那12/18下午3點大家都可以嗎"
-      },
-
-      {
-        user: "ufo",
-        text: "收到🫡"
-      },
-
-      {
-        user: "ann",
-        text: "我可以🏊🏊"
-      },
-
-      {
-        user: "aqi",
-        text: "歐給"
-      },
-
-      {
-        user: "ann",
-        text: "那地點勒"
-      },
-
-      {
-        user: "cc",
-        text: "設計館302教室!"
-      },
-
-      {
-        user: "cc",
-        text: "原本12/17的取消喔"
-      },
-
-      {
-        user: "aqi",
-        text: "太有效率了我們"
-      }
-
-    ];
-
-    // ==========================
-    // 建立群組 ID
-    // ==========================
-
-    function createConversationId() {
-
-      return "ntut_ufo_replay_" +
-        Date.now() + "_" +
-        Math.random().toString(36).slice(2, 10);
-
-    }
-
-    // ==========================
-    // 顯示指定聊天室
-    // ==========================
-
-    async function showChatbox(conversationId) {
-
-      await loadSDK();
-
-      const chatbox =
-        document.createElement("t-chatbox");
-
-      chatbox.setAttribute("app-id", appId);
-
-      chatbox.setAttribute("user-id", userId);
-
-      chatbox.setAttribute(
-        "conversation-id",
-        conversationId
-      );
-
-      chatArea.className = "";
-      chatArea.replaceChildren(chatbox);
-
-      return chatbox;
-
-    }
-
-    // ==========================
-    // Emoji 回應
-    // ==========================
-
-    async function addReactions(
-      conversationId,
-      messageId
-    ) {
-
-      try {
-
-        // ufo 1.5 秒後按 😭
-        await wait(1500);
-
-        await senderSessions.ufo
-          .conversation(conversationId)
-          .message(messageId)
-          .reactions("😭")
-          .add();
-
-        // cc 再隔 0.5 秒按 😭
-        await wait(500);
-
-        await senderSessions.cc
-          .conversation(conversationId)
-          .message(messageId)
-          .reactions("😭")
-          .add();
-
-      } catch (error) {
-
-        console.warn(
-          "Emoji 回應失敗：",
-          error
-        );
-
-      }
-
-    }
-
-    // ==========================
-    // 新建群組並自動發送
-    // ==========================
-
-    async function createAndPlayChat() {
-
-      if (isPlaying) return;
-
-      isPlaying = true;
-      resetBtn.disabled = true;
-
-      // 手動重播時不沿用舊紀錄
-      localStorage.removeItem(storageKey);
-      activeConversationId = null;
-
-      updatePreview();
-
-      try {
-
-        await prepareTalkJS();
-
-        const conversationId =
-          createConversationId();
-
-        activeConversationId = conversationId;
-
-        const conversation =
-          mainSession.conversation(conversationId);
-
-        await conversation.createIfNotExists({
-          subject: "互動設計專題群組"
-        });
-
-        await Promise.all(
-          ["aqi", "ann", "cc"].map(id =>
-            conversation
-              .participant(id)
-              .createIfNotExists()
-          )
-        );
-
-        await showChatbox(conversationId);
-
-        // 逐則播放全部 19 則訊息
-        for (const msg of presetMessages) {
-
-          await wait(messageDelay);
-
-          const senderConversation =
-            senderSessions[msg.user]
-              .conversation(conversationId);
-
-          const sentMessage =
-            await senderConversation.send(msg.text);
-
-          // 修改：
-          // 不再使用 focusMessage()
-          // 避免每則訊息出現藍色焦點框
-
-          // 指定的下雨訊息
-          // 加上兩個 😭 回應
-          if (
-            msg.reaction &&
-            sentMessage?.id
-          ) {
-
-            await addReactions(
-              conversationId,
-              sentMessage.id
-            );
-
-          }
-
-        }
-
-        // 播放完成才記住群組
-        localStorage.setItem(
-          storageKey,
-          conversationId
-        );
-
-        updatePreview();
-
-      } catch (error) {
-
-        console.error(
-          "聊天室載入失敗：",
-          error
-        );
-
-        if (!chatArea.querySelector("t-chatbox")) {
-
-          chatArea.className = "error-message";
-
-          chatArea.textContent =
-            "聊天室連線失敗，請按 ↻ 重試。";
-
-        }
-
-      } finally {
-
-        isPlaying = false;
-        resetBtn.disabled = false;
-
-      }
-
-    }
-
-    // ==========================
-    // 開啟群組
-    // ==========================
-
-    async function enterGroup() {
-
-      if (isOpening) return;
-
-      isOpening = true;
-
-      groupList.style.display = "none";
-      chatPage.style.display = "block";
-
-      try {
-
-        // 如果聊天室已存在
-        // 返回後再進來直接看到原本內容
-        if (chatArea.querySelector("t-chatbox")) {
-          return;
-        }
-
-        const savedId =
-          localStorage.getItem(storageKey);
-
-        // 曾經載入完成
-        // 就顯示既有 TalkJS 聊天紀錄
-        if (savedId) {
-
-          activeConversationId = savedId;
-
-          await showChatbox(savedId);
-
-          return;
-        }
-
-        // 第一次進入才逐則播放
-        await createAndPlayChat();
-
-      } catch (error) {
-
-        console.error(
-          "開啟群組失敗：",
-          error
-        );
-
-        chatArea.className = "error-message";
-
-        chatArea.textContent =
-          "無法載入聊天室，請按 ↻ 重試。";
-
-      } finally {
-
-        isOpening = false;
-
-      }
-
-    }
-
-    // ==========================
-    // 按鈕功能
-    // ==========================
-
-    // 點群組進入聊天室
-    openGroup.onclick = enterGroup;
-
-    // 返回群組列表
-    // 不刪除已顯示的聊天室
-    backBtn.onclick = () => {
-
-      chatPage.style.display = "none";
-      groupList.style.display = "block";
-
-    };
-
-    // 按 ↻ 才重新播放
-    resetBtn.onclick = async () => {
-
-      if (isPlaying || isOpening) return;
-
-      await createAndPlayChat();
-
-    };
-
-    // ==========================
-    // 網頁初始化
-    // ==========================
-
-    // 每次進入網站都清除上次的紀錄
-localStorage.removeItem(storageKey);
-activeConversationId = null;
-
-updatePreview();
-
-    // 網站開啟時背景準備 TalkJS
-    prepareTalkJS().catch(error => {
-
-      console.warn(
-        "背景準備 TalkJS 失敗：",
-        error
-      );
-
+  if(!window.ntutPoster){
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="./poster-fallback.js";
+      script.onload=resolve;
+      script.onerror=()=>reject(Error("找不到海報備份"));
+      document.head.append(script);
     });
+  }
+  return window.ntutPoster;
+}
+async function readPDF(path,signal){
+  if(location.protocol!=="file:"){
+    const response=await fetch(path,{signal});
+    if(!response.ok)throw Error("HTTP "+response.status);
+    const blob=await response.blob();
+    if(await blob.slice(0,5).text()!=="%PDF-")throw Error("PDF 格式錯誤");
+    return blob;
+  }
+  if(path!=="HCI-Sample.pdf")throw Error("請用 Live Server 開啟");
+  return new Blob([Uint8Array.from(atob("JVBERi0xLjQKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwKL0YxIDIgMCBSIC9GMiAzIDAgUgo+PgplbmRvYmoKMiAwIG9iago8PAovQmFzZUZvbnQgL0hlbHZldGljYSAvRW5jb2RpbmcgL1dpbkFuc2lFbmNvZGluZyAvTmFtZSAvRjEgL1N1YnR5cGUgL1R5cGUxIC9UeXBlIC9Gb250Cj4+CmVuZG9iagozIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhLUJvbGQgL0VuY29kaW5nIC9XaW5BbnNpRW5jb2RpbmcgL05hbWUgL0YyIC9TdWJ0eXBlIC9UeXBlMSAvVHlwZSAvRm9udAo+PgplbmRvYmoKNCAwIG9iago8PAovQ29udGVudHMgOCAwIFIgL01lZGlhQm94IFsgMCAwIDcyMCA0NTAgXSAvUGFyZW50IDcgMCBSIC9SZXNvdXJjZXMgPDwKL0ZvbnQgMSAwIFIgL1Byb2NTZXQgWyAvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJIF0KPj4gL1JvdGF0ZSAwIC9UcmFucyA8PAoKPj4gCiAgL1R5cGUgL1BhZ2UKPj4KZW5kb2JqCjUgMCBvYmoKPDwKL1BhZ2VNb2RlIC9Vc2VOb25lIC9QYWdlcyA3IDAgUiAvVHlwZSAvQ2F0YWxvZwo+PgplbmRvYmoKNiAwIG9iago8PAovQXV0aG9yIChhbm9ueW1vdXMpIC9DcmVhdGlvbkRhdGUgKEQ6MjAyNjEyMjAxODU4NDIrMDgnMDAnKSAvQ3JlYXRvciAoYW5vbnltb3VzKSAvS2V5d29yZHMgKCkgL01vZERhdGUgKEQ6MjAyNjEyMjAxODU4NDIrMDgnMDAnKSAvUHJvZHVjZXIgKFJlcG9ydExhYiBQREYgTGlicmFyeSAtIFwob3BlbnNvdXJjZVwpKSAKICAvU3ViamVjdCAodW5zcGVjaWZpZWQpIC9UaXRsZSAodW50aXRsZWQpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKNyAwIG9iago8PAovQ291bnQgMSAvS2lkcyBbIDQgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago4IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29kZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDgwMgo+PgpzdHJlYW0KR2F0biRDTiVvXCdTYUJvLydjMjs7VmE7SzhHXDxHa3VKKj1LKEs7WGNATksiQ19lQzByOzMkRVBkLShFV1lDTy1hZ18kO0YiWkcwZEBcJUtYOG90R0UtJz9WcWlHWkZMRmUqcCMmLHUpTTRdR1hiKiciZ00qbFUwWW9jQTFEYiZNdVQoakBbT1UhYlxrJV9oWmU/JnJrRyxrXlFkOnAtaW46PllZJjI9LV81aV9jVS01XSwmYnVhRHJAP0lDbWZ1KlErT2htKlZxL2dWKXBHY01EQWEnUTVXUl5WbkhbJmRccFViRmtvbFJwPFY2RjQkQ1lDVDNCInBcKyFuaWpOTC5BQ2slKlttViZVRl1DM0psKDAiXyRSRW9ONkxnPHRJZ0dmPWZWQ2RUWzpQWlc1WS43Rj9ZNStAV1xSbTNgVSlvcVlPWV1iQl5dJ1JlamY6MTdZZHFSVFM5RCVMYGglJSVMZ2dTVzQrQCE9cE1II2VXM1xiYT9kTGcxb1BocHJtaTo+PERSXU1ERGNAcztbLi5DdSRyVmg8VFNYc2pwYDcjZGg2azJPPiJRZkAnP19NTTNZLmZrQC4nTispQT1hN3JHVGVyJTJZYTMrb2o+Q0NhOlUvLWtePSYrQTYiaHJoO2UhV0tBNGwhMVZXIzxhTnNEaXJaWmY0YkA6JzdOYjJfUU1yKzFMPDQ8SGctQUolT15faWVFaFlWVVdwJjVsdG1wPEhXITYpOiFgRUJJciZEK25MR1VlLzFoLTMnOEE5Q3IsP29bZzVbOGxLY09fQy5FXFA0Ri8nJC8qJFglNEdjRytNalk0UTg1Zmo/J01PW0svTSIlWl9YQ0VDJUVwLkdTQChrY2Awc2hANmdWW2tXQiRYNDtzSUpuXz1PaT9oNzYvQzklVSQzPTVPXzhiTGdzN2IiNUY+W086aFktOGVGOm1zSDYubiFEJG5sRnJWbHRccnRda005XEdDazlrblxEXG1mX0BaP11gNC4vPWNzcitxa2VCajVacjYmUTREa3JvXFEmUy84TVZgQ1JScmlbVCdbcDJab2k0aGJXKlV+PmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDkKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDYxIDAwMDAwIG4gCjAwMDAwMDAxMDIgMDAwMDAgbiAKMDAwMDAwMDIwOSAwMDAwMCBuIAowMDAwMDAwMzIxIDAwMDAwIG4gCjAwMDAwMDA1MTQgMDAwMDAgbiAKMDAwMDAwMDU4MiAwMDAwMCBuIAowMDAwMDAwODQzIDAwMDAwIG4gCjAwMDAwMDA5MDIgMDAwMDAgbiAKdHJhaWxlcgo8PAovSUQgCls8NjU1NWMzNjE2OTE5ZmM4OWRjMjkzM2I3ODBkY2ExNjM+PDY1NTVjMzYxNjkxOWZjODlkYzI5MzNiNzgwZGNhMTYzPl0KJSBSZXBvcnRMYWIgZ2VuZXJhdGVkIFBERiBkb2N1bWVudCAtLSBkaWdlc3QgKG9wZW5zb3VyY2UpCgovSW5mbyA2IDAgUgovUm9vdCA1IDAgUgovU2l6ZSA5Cj4+CnN0YXJ0eHJlZgoxNzk0CiUlRU9GCg=="),c=>c.charCodeAt(0))],{type:"application/pdf"});
+}
+async function sendAttachment(state,msg){
+  const path=msg.image||msg.pdf, label=msg.image?"圖片":"PDF";
+  const session=sessions[msg.user];
+  const url=new URL(path,document.baseURI);
+  let stage="讀取", timer;
+  const controller=new AbortController();
+  async function deliver(){
+    const blob=msg.image?((msg===state.room.messages[1]&&await state.poster)||await readChatImage(url,controller.signal)):await readPDF(path,controller.signal);
+    const filename=path.split("/").pop();
+    const file=new File([blob],filename,{type:msg.image?blob.type:"application/pdf"});
+    const meta={filename};
+    if(msg.image){
+      const bitmap=await createImageBitmap(file);
+      meta.width=bitmap.width;meta.height=bitmap.height;bitmap.close();
+    }
+    if(expired(state)||controller.signal.aborted)return;
+    stage="上傳";
+    const fileToken=msg.image?await session.uploadImage(file,meta):await session.uploadFile(file,meta);
+    if(expired(state)||controller.signal.aborted)return;
+    stage="發送";
+    await session.conversation(state.conversationId).send({content:[{type:"file",fileToken}]});
+    if(msg.image)state.posterSent=true;
+  }
+  try{
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>{controller.abort();reject(Error("逾時"));},30000);
+    });
+    await Promise.race([deliver(),timeout]);
+  }catch(e){
+    console.warn(label+stage+"失敗",url.href,e);
+    if(!expired(state))setStatus(state,label+stage+"失敗，已略過附件。",true);
+  }finally{clearTimeout(timer);}
+}
+function messageScroller(root){
+  const candidates=[];
+  const walk=(node,depth=0)=>{
+    if(depth>40)return;
+    if(node instanceof HTMLElement && node.clientHeight>0 && node.scrollHeight>node.clientHeight+2){
+      const css=getComputedStyle(node);
+      if(["auto","scroll"].includes(css.overflowY))candidates.push(node);
+    }
+    if(node.shadowRoot)walk(node.shadowRoot,depth+1);
+    for(const child of node.children||[])walk(child,depth+1);
+  };
+  walk(root);
+  return candidates.sort((a,b)=>(b.scrollHeight-b.clientHeight)-(a.scrollHeight-a.clientHeight))[0];
+}
+// 反向排列的訊息清單底部是 0，頂端是負值。
+function scrollLimits(list){
+  const height=Math.max(0,list.scrollHeight-list.clientHeight);
+  return getComputedStyle(list).flexDirection==="column-reverse"
+    ?{top:-height,bottom:0}:{top:0,bottom:height};
+}
+function mountChat(state){
+  const area=$("chatArea"), box=state.chatbox;
+  state.stopScroll?.();
+  area.replaceChildren(box);
+  const waitForPoster=state.posterSent&&!state.posterShown;
+  area.setAttribute("aria-busy",String(!!waitForPoster));
+  if(waitForPoster){
+    const root=box.shadowRoot||box;
+    const finish=()=>{
+      clearTimeout(timer);
+      observer.disconnect();
+      root.removeEventListener("load",check,true);
+      state.posterShown=true;
+      if(area.firstElementChild===box)area.setAttribute("aria-busy","false");
+    };
+    const check=()=>{
+      if([...root.querySelectorAll("img")].some(img=>img.complete&&img.naturalWidth&&img.clientWidth>100))finish();
+    };
+    const observer=new MutationObserver(check);
+    const timer=setTimeout(finish,2500);
+    observer.observe(root,{childList:true,subtree:true});
+    root.addEventListener("load",check,true);
+    check();
+  }
+  if(state.room.interactive||state.read||state.toBottom)return;
 
-  </script>
+  // TalkJS 可能在圖片解碼或收到後續訊息時捲至底部。只在使用者尚未操作時維持頂端。
+  const controller=new AbortController();
+  const {signal}=controller;
+  let frame=0, list;
+  function align(){
+    frame=0;
+    if(signal.aborted||expired(state)||currentKey!==state.room.key||!box.isConnected)return;
+    const next=messageScroller(box);
+    if(next!==list){
+      list?.removeEventListener("scroll",schedule);
+      list=next;
+      list?.addEventListener("scroll",schedule,{signal,passive:true});
+    }
+    if(list){
+      const {top}=scrollLimits(list);
+      if(Math.abs(list.scrollTop-top)>1)list.scrollTop=top;
+    }
+  }
+  function schedule(){
+    if(!frame&&!signal.aborted)frame=requestAnimationFrame(align);
+  }
+  const observer=new MutationObserver(schedule);
+  observer.observe(box.shadowRoot||box,{childList:true,subtree:true,characterData:true});
+  box.addEventListener("load",schedule,{capture:true,signal});
+  window.addEventListener("resize",schedule,{signal});
+  state.stopScroll=()=>{
+    controller.abort();
+    observer.disconnect();
+    cancelAnimationFrame(frame);
+  };
+  for(const event of ["wheel","touchstart","pointerdown","keydown"]){
+    box.addEventListener(event,state.stopScroll,{signal,passive:true});
+  }
+  schedule();
+}
+async function playRoom(state){
+  const room=state.room;
+  try{
+    setStatus(state,"正在連線 TalkJS…");
+    const members=Object.keys(room.users).filter(id=>id!==viewer);
+    const accounts=members.map(prepareUser);
+    const poster=room.openingImage&&room.messages[1]?.image;
+    if(poster && AbortSignal.timeout){
+      state.poster=readChatImage(new URL(poster,document.baseURI),AbortSignal.timeout(15000)).catch(()=>null);
+    }
+    if(expired(state))return;
+    const id=`ntut_${room.key}_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;
+    state.conversationId=id;
+    const conversationReady=prepareUser(viewer).then(async()=>{
+      if(expired(state))return;
+      const conversation=sessions[viewer].conversation(id);
+      await conversation.createIfNotExists({subject:roomLabel(room)});
+      return conversation;
+    });
+    const [conversation]=await Promise.all([conversationReady,...accounts]);
+    if(expired(state))return;
+    await Promise.all(members.map(x=>conversation.participant(x).createIfNotExists()));
+    if(expired(state))return;
+    const chatbox=document.createElement("t-chatbox");
+    chatbox.setAttribute("chat-header-visible","false");
+    chatbox.setAttribute("app-id",appId);
+    chatbox.setAttribute("user-id",viewer);
+    chatbox.setAttribute("conversation-id",id);
+    state.pendingBox=chatbox;
+    const reveal=()=>{
+      state.chatbox=chatbox;
+      if(currentKey===room.key)mountChat(state);
+    };
+    if(room.interactive)reveal();
+    for(const [index,msg] of room.messages.entries()){
+      if(expired(state))return;
 
+      if(room.interactive && index>0)await wait(msg.user===viewer?1200:300);
+      if(expired(state))return;
+      if(msg.image||msg.pdf){
+        await sendAttachment(state,msg);
+        if(expired(state))return;
+        if(!state.chatbox)reveal();
+        continue;
+      }
+      const sent=await sessions[msg.user].conversation(id).send(msg.text);
+      if(expired(state))return;
+      if(!state.chatbox&&!(poster&&index===0))reveal();
+      if(sent?.id)state.lastMessageId=sent.id;
+      if(msg.reaction && sent?.id){
+        try{
+          if(room.interactive)await wait(300);if(expired(state))return;
+          await sessions.ufo.conversation(id).message(sent.id).reactions("😭").add();
+          if(room.interactive)await wait(120);if(expired(state))return;
+          await sessions.cc.conversation(id).message(sent.id).reactions("😭").add();
+        }catch(e){console.warn("Emoji 反應未成功",e);}
+      }
+    }
+    if(expired(state))return;
+    if(!state.chatbox)reveal();
+    state.completed=true;
+    if(!state.error)setStatus(state,"");
+    renderHome();
+  }catch(e){
+    console.error(`聊天室「${room.title}」發生錯誤：`,e);
+    state.failed=true;
+    if(!expired(state)&&currentKey===room.key)$("chatArea").setAttribute("aria-busy","false");
+    if(!expired(state)&&state.pendingBox&&!state.chatbox){
+      state.chatbox=state.pendingBox;
+      if(currentKey===room.key)$("chatArea").replaceChildren(state.chatbox);
+    }
+    if(!expired(state))setStatus(state,`連線／發送失敗：${e.message||e}`,true);
+  }
+}
+function openRoom(room){
+  $("resetAll").hidden=true;
+  currentKey=room.key;
+  $("home").style.display="none";
+  $("chatPage").style.display="block";
+  $("chatName").textContent=roomLabel(room);
+  $("roomPhoto").querySelector("img").src=photo(room);
+  $("roomPhoto").onclick=()=>choosePhoto(room);
+  let state=roomStates.get(room.key);
+  $("chatArea").setAttribute("aria-busy",String(!state?.chatbox&&!state?.failed));
+  if(!state){
+    state={room,version,chatbox:null,status:"",error:false,completed:false,lastMessageId:null};
+    roomStates.set(room.key,state);
+    $("chatArea").replaceChildren();
+    setStatus(state,"正在連線 TalkJS…");
+    playRoom(state);
+  }else{
+    state.toBottom=false;
+    if(state.chatbox)mountChat(state);else $("chatArea").replaceChildren();
+    setStatus(state,state.status,state.error);
+  }
+}
+$("back").onclick=()=>{
+  const state=roomStates.get(currentKey);
+  state?.stopScroll?.();
+  // 趁聊天室仍可見時判斷位置。未掛載或仍是空畫面時保留未讀。
+  if(state?.chatbox?.isConnected && !state.read && $("chatArea").getAttribute("aria-busy")!=="true"){
+    const box=state.chatbox;
+    const list=messageScroller(box);
+    const content=(box.shadowRoot||box).textContent||"";
+    const hasMessage=state.room.messages.some(m=>m.text&&content.includes(m.text.split("\n")[0]));
+    const distance=list?Math.abs(scrollLimits(list).bottom-list.scrollTop):0;
+    if((hasMessage||list) && (state.toBottom||distance<=8) && (state.room.interactive||state.completed||list))state.read=true;
+  }
+  $("resetAll").hidden=false;
+  currentKey=null;
+  $("chatPage").style.display="none";
+  $("home").style.display="block";
+  renderHome();
+};
+$("resetAll").onclick=()=>{
+  // 重置全部課程，但不刪 TalkJS 伺服器上的舊訊息。
+  version++;
+  roomStates.clear();
+  currentKey=null;
+  $("chatArea").replaceChildren();
+  $("chatPage").style.display="none";
+  $("home").style.display="block";
+  renderHome();
+};
+$("bottom").onclick=()=>{
+  // 不呼叫 focusMessage()，避免藍色聚焦框。
+  const state=roomStates.get(currentKey);
+  if(!state)return;
+  state.stopScroll?.();
+  const root=state.chatbox;
+
+  if(!root)return;
+  const target=messageScroller(root);
+  if(target)state.toBottom=true;
+  if(target)target.scrollTo({top:scrollLimits(target).bottom,behavior:"smooth"});
+};
+renderHome();
+prepareUser(viewer).catch(e=>console.warn("帳號初始化失敗",viewer,e));
+</script>
 </body>
 </html>
