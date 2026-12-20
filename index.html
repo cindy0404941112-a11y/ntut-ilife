@@ -83,6 +83,11 @@
     .name,.chatName{font-size:16px}
     .preview{font-size:13px}
   }
+  #chatPage{position:relative}
+  #replies{position:absolute;z-index:2;left:3px;right:3px;display:none;align-items:center;gap:7px;overflow-x:auto;padding:5px 9px;height:46px;background:white;scrollbar-width:none}
+  #replies.ready:not(:empty){display:flex}
+  #replies button{white-space:nowrap;flex:none;background:#f6f6f6;border:1px solid #bbb;border-radius:20px;padding:7px 10px;font-size:clamp(13px,3.5vw,15px);cursor:pointer}
+  #replies button:is(:hover,:focus-visible,:active){background:var(--lime)}
 </style>
 </head>
 <body>
@@ -102,6 +107,7 @@
     </div>
     <div id="status"></div>
     <div id="chatArea"></div>
+    <div id="replies" role="group" aria-label="選擇回覆"></div>
   </section>
 </div>
 
@@ -190,7 +196,7 @@ Kevin`}
     ]
   },
   {
-    key:"unity", members:5, color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:5, waitForReply:true,
+    key:"unity", members:5, color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:5, openingCount:5,
     users:{wang:"阿翔",hsu:"許仔",aqi:"ㄚ祈",ufo:"ufo🛸",cc:"cc"},
     messages:[
       {user:"aqi",text:"欸有人知道下禮拜的設計史小考範圍是什麼嗎"},
@@ -198,11 +204,15 @@ Kevin`}
       {user:"hsu",text:"啊，我也是……哈哈"},
       {user:"wang",text:"哇，你們也是？"},
       {user:"aqi",text:"我們好好相處吧！",reaction:{emoji:"🤡",instant:true,by:["wang","hsu","cc"]}},
-      {user:"ufo",manual:true},
+      {user:"ufo",choices:["哈哈哈哈💀","會贏喔！","會有轉機(吧"]},
       {user:"hsu",text:"等一下 我剛去翻老師的公告"},
-      {user:"hsu",text:"【設計史｜課程異動】\n下禮拜的設計史小考取消，改為博物館參訪。\n請於 2026/12/24（四）上午 8:30 在國立臺灣博物館本館正門集合，參訪至 12:00 結束。當天直接到館，不用先到教室。"},
+      {user:"hsu",text:"【設計史｜課程異動】\n下禮拜的設計史小考取消，改為博物館參訪。\n請於 2026/12/24（四）上午 8:30 在新北市八里區的十三行博物館正門集合，參訪至 12:00 結束。當天直接到館，不用先到教室。"},
       {user:"aqi",text:"所以不用讀了？？？"},
-      {user:"cc",text:"不是吧我家到那邊要快兩小時車程欸......"}
+      {user:"cc",text:"不是吧我家到那邊要快兩小時車程欸......"},
+      {user:"wang",text:"喔耶輕鬆了"},
+      {user:"hsu",text:"欸我剛剛聽班代說得交800字心得"},
+      {user:"hsu",text:"會不會太扯..."},
+      {user:"aqi",text:"他很愛🗿"}
     ]
   }
 ];
@@ -465,6 +475,52 @@ function mountChat(state){
   }
   schedule();
 }
+function showReplies(state){
+  state.hideReplies?.();
+  const row=$("replies"), box=state.chatbox, pending=state.pendingReply;
+  if(!pending||!box)return;
+  for(const text of pending.choices){
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=text;
+    button.onclick=()=>{
+      if(expired(state)||currentKey!==state.room.key||state.pendingReply!==pending)return;
+      box.setMessageFieldText(text);
+      box.focusMessageField();
+    };
+    row.append(button);
+  }
+  // 在 TalkJS 輸入欄上方預留一列，不蓋住最後一則訊息。
+  const root=box.shadowRoot||box;
+  let field;
+  const place=()=>{
+    if(!field?.isConnected)return;
+    row.style.top=(field.getBoundingClientRect().top-$("chatPage").getBoundingClientRect().top-row.offsetHeight)+"px";
+  };
+  const resize=new ResizeObserver(place);
+  resize.observe(box);
+  const attach=()=>{
+    const next=root.querySelector(".t-theme-message-field")||root.querySelector('[contenteditable="true"]')?.parentElement;
+    if(!next||next===field)return;
+    if(field)resize.unobserve(field);
+    field=next;
+    field.style.setProperty("margin-top","46px","important");
+    row.classList.add("ready");
+    resize.observe(field);
+    place();
+  };
+  const observer=new MutationObserver(attach);
+  observer.observe(root,{childList:true,subtree:true});
+  attach();
+  state.hideReplies=()=>{
+    resize.disconnect();
+    observer.disconnect();
+    field?.style.removeProperty("margin-top");
+    row.classList.remove("ready");
+    row.replaceChildren();
+    state.hideReplies=null;
+  };
+}
 async function playRoom(state){
   const room=state.room;
   try{
@@ -498,25 +554,25 @@ async function playRoom(state){
       state.chatbox=chatbox;
       if(currentKey===room.key)mountChat(state);
     };
-    let opening=room.waitForReply;
-    if(room.interactive&&!opening)reveal();
+    const openingCount=room.openingCount??0;
     for(const [index,msg] of room.messages.entries()){
       if(expired(state))return;
 
-      if(msg.manual){
-        // 先把前面的訊息和表情都送完，再開放使用者親自回覆。
+      const opening=index<openingCount;
+      if(room.interactive&&index===openingCount)reveal();
+      if(msg.choices){
         await new Promise(resolve=>{
-          const resume=()=>{
-            chatbox.removeEventListener("sendMessage",resume);
-            state.cancelWait=null;
+          const finish=()=>{
+            chatbox.removeEventListener("sendMessage",finish);
+            state.hideReplies?.();
+            state.pendingReply=null;
             resolve();
           };
-          state.cancelWait=resume;
-          chatbox.addEventListener("sendMessage",resume);
-          reveal();
+          state.pendingReply={choices:msg.choices,resolve:finish};
+          chatbox.addEventListener("sendMessage",finish);
+          if(currentKey===room.key)showReplies(state);
         });
-        opening=false;
-        continue;
+        continue; // 使用者已透過 TalkJS 送出，避免重複發送
       }
       if(room.interactive&&!opening&&index>0)await wait(msg.user===viewer?1200:300);
       if(expired(state))return;
@@ -582,10 +638,12 @@ function openRoom(room){
     state.toBottom=false;
     if(state.chatbox)mountChat(state);else $("chatArea").replaceChildren();
     setStatus(state,state.status,state.error);
+    showReplies(state);
   }
 }
 $("back").onclick=()=>{
   const state=roomStates.get(currentKey);
+  state?.hideReplies?.();
   state?.stopScroll?.();
   // 趁聊天室仍可見時判斷位置。未掛載或仍是空畫面時保留未讀。
   if(state?.chatbox?.isConnected && !state.read && $("chatArea").getAttribute("aria-busy")!=="true"){
@@ -605,7 +663,8 @@ $("back").onclick=()=>{
 $("resetAll").onclick=()=>{
   // 重置全部課程，但不刪 TalkJS 伺服器上的舊訊息。
   version++;
-  for(const state of roomStates.values())state.cancelWait?.();
+  for(const state of roomStates.values())state.pendingReply?.resolve();
+  $("replies").replaceChildren();
   roomStates.clear();
   currentKey=null;
   $("chatArea").replaceChildren();
