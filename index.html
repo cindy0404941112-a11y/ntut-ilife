@@ -51,8 +51,9 @@
   #status.error{color:#b34c58}
   .chatName{text-align:center;overflow-wrap:anywhere}
   .chatHead button{flex:none}
+  #chatArea > t-chatbox[hidden]{display:none!important}
   #chatArea:empty{display:none}
-  #chatArea:empty[aria-busy="true"]{display:grid;place-items:center;height:calc(100dvh - 220px)}
+  #chatArea:not(:has(t-chatbox:not([hidden])))[aria-busy="true"]{display:grid;place-items:center;height:calc(100dvh - 220px)}
   #chatArea{position:relative}
   #chatArea[aria-busy="true"] t-chatbox{visibility:hidden}
   #chatArea[aria-busy="true"]::before{
@@ -70,7 +71,7 @@
     .top,#home{flex:none}
     #chatPage{--chat-display:flex;flex:1;min-height:0;flex-direction:column}
     #chatPage > :not(#chatArea){flex:none}
-    #chatArea,#chatArea:empty[aria-busy="true"]{flex:1;min-height:0;height:auto}
+    #chatArea,#chatArea:not(:has(t-chatbox:not([hidden])))[aria-busy="true"]{flex:1;min-height:0;height:auto}
     #chatArea t-chatbox{height:100%;min-height:0}
   }
   @media(max-width:540px){
@@ -185,19 +186,29 @@ Kevin`}
       {user:"zhe",text:"請問是英文版的嗎"},
       {user:"yu",text:"對！怕買錯的話可以私我 我拍封面給你看"},
       {user:"zhe",text:"已私 感謝🙏"},
+      {user:"ee",text:"借問一下 還有人要賣普物嗎🥹"},
+      {user:"jay",text:"圖書館下禮拜有二手書拍賣欸 可以去翻翻看"},
+      {user:"ee",text:"請問有活動資訊嗎 我只找到去年的"},
+      {user:"campus",text:`【圖書館二手書拍賣會】
+2026/12/22（二）11:00–16:00
+北科大圖書館一樓大廳
+
+這次有教科書、小說和設計類書籍，每本 10 元起。現場自由入場，記得自備購物袋和零錢！`},
+      {user:"yu",text:"去年有挖到一本超厚的攝影集 才五十塊"},
+      {user:"zhe",text:"有書單可以先看嗎 怕跑去結果沒我要的版本"},
+      {user:"campus",text:"這次沒有線上書單喔，找教科書的同學可以先拍下課堂用書的封面，現場比較好對版本。"},
+      {user:"ee",text:"好欸謝謝 我下課去碰運氣"},
       {user:"yen",text:"有人修過通識的生態保護嗎 廖老師好不好過🥹"},
-      {user:"jay",text:"北科佛祖"},
-      {user:"yen",text:"好 這四個字就夠了"},
-      {user:"yu",text:"欸但心得還是要交啦哈哈哈"},
+      {user:"jay",text:"北科佛祖 只去期中期末88供參",reaction:{by:["yen","ee"],emoji:["🥺","😮"],instant:true}},
       {user:"ann",text:"不好意思想問一下 有人看到一把透明雨傘嗎🥲 我前幾天放在圖書館外面的傘架就不見了"},
       {user:"ee",text:"是白色握把的嗎？昨天有看到一把放在傘架旁邊"},
       {user:"jay",text:"可以去圖書館服務台問問，有人撿到會送去那邊"},
-      {user:"ann",text:"對是白色的！我下課去問問看 謝謝你們🥹"}
+      {user:"ann",text:"對是白色的！我下課去問問看 謝謝你們🥹",reaction:{emoji:"👍",by:["jay","ufo"],instant:true}}
     ]
   },
   {
     key:"unity", members:5, color:"#ffe52b", interactive:true, title:"翹課兄弟", unread:5, openingCount:5,
-    users:{wang:"阿翔",hsu:"許仔",aqi:"ㄚ祈",ufo:"ufo🛸",cc:"cc"},
+    users:{wang:"耶比",hsu:"許仔",aqi:"ㄚ祈",ufo:"ufo🛸",cc:"cc"},
     messages:[
       {user:"aqi",text:"欸有人知道下禮拜的設計史小考範圍是什麼嗎"},
       {user:"cc",text:"我早八都沒在上欸！"},
@@ -209,9 +220,10 @@ Kevin`}
       {user:"hsu",text:"【設計史｜課程異動】\n下禮拜的設計史小考取消，改為博物館參訪。\n請於 2026/12/24（四）上午 8:30 在新北市八里區的十三行博物館正門集合，參訪至 12:00 結束。當天直接到館，不用先到教室。"},
       {user:"aqi",text:"所以不用讀了？？？"},
       {user:"cc",text:"不是吧我家到那邊要快兩小時車程欸......"},
-      {user:"wang",text:"喔耶輕鬆了"},
+      {user:"wang",key:"easy",text:"喔耶輕鬆了"},
       {user:"hsu",text:"欸我剛剛聽班代說得交800字心得"},
       {user:"hsu",text:"會不會太扯..."},
+      {user:"wang",replyTo:"easy",text:"當我沒說⚰️"},
       {user:"aqi",text:"他很愛🗿"}
     ]
   }
@@ -417,7 +429,9 @@ function scrollLimits(list){
 function mountChat(state){
   const area=$("chatArea"), box=state.chatbox;
   state.stopScroll?.();
-  area.replaceChildren(box);
+  // 同一個 TalkJS 元件只掛載一次，切換時保留訊息和輸入欄。
+  if(box.parentNode!==area)area.append(box);
+  box.hidden=false;
   const waitForPoster=state.posterSent&&!state.posterShown;
   area.setAttribute("aria-busy",String(!!waitForPoster));
   if(waitForPoster){
@@ -427,7 +441,7 @@ function mountChat(state){
       observer.disconnect();
       root.removeEventListener("load",check,true);
       state.posterShown=true;
-      if(area.firstElementChild===box)area.setAttribute("aria-busy","false");
+      if(currentKey===state.room.key&&box.parentNode===area&&!box.hidden)area.setAttribute("aria-busy","false");
     };
     const check=()=>{
       if([...root.querySelectorAll("img")].some(img=>img.complete&&img.naturalWidth&&img.clientWidth>100))finish();
@@ -438,15 +452,16 @@ function mountChat(state){
     root.addEventListener("load",check,true);
     check();
   }
-  if(state.room.interactive||state.read||state.toBottom)return;
+  const goBottom=state.read||state.toBottom;
+  if(state.room.interactive&&!goBottom)return;
 
-  // TalkJS 可能在圖片解碼或收到後續訊息時捲至底部。只在使用者尚未操作時維持頂端。
+  // 等訊息及圖片完成排版，使用者開始操作後即停止自動定位。
   const controller=new AbortController();
   const {signal}=controller;
   let frame=0, list;
   function align(){
     frame=0;
-    if(signal.aborted||expired(state)||currentKey!==state.room.key||!box.isConnected)return;
+    if(signal.aborted||expired(state)||currentKey!==state.room.key||!box.isConnected||box.hidden)return;
     const next=messageScroller(box);
     if(next!==list){
       list?.removeEventListener("scroll",schedule);
@@ -454,19 +469,23 @@ function mountChat(state){
       list?.addEventListener("scroll",schedule,{signal,passive:true});
     }
     if(list){
-      const {top}=scrollLimits(list);
-      if(Math.abs(list.scrollTop-top)>1)list.scrollTop=top;
+      const limits=scrollLimits(list);
+      const target=goBottom?limits.bottom:limits.top;
+      list.scrollTo({top:target,behavior:"instant"});
     }
   }
   function schedule(){
     if(!frame&&!signal.aborted)frame=requestAnimationFrame(align);
   }
+  const resize=new ResizeObserver(schedule);
+  resize.observe(box);
   const observer=new MutationObserver(schedule);
   observer.observe(box.shadowRoot||box,{childList:true,subtree:true,characterData:true});
   box.addEventListener("load",schedule,{capture:true,signal});
   window.addEventListener("resize",schedule,{signal});
   state.stopScroll=()=>{
     controller.abort();
+    resize.disconnect();
     observer.disconnect();
     cancelAnimationFrame(frame);
   };
@@ -483,10 +502,22 @@ function showReplies(state){
     const button=document.createElement("button");
     button.type="button";
     button.textContent=text;
-    button.onclick=()=>{
-      if(expired(state)||currentKey!==state.room.key||state.pendingReply!==pending)return;
-      box.setMessageFieldText(text);
-      box.focusMessageField();
+    button.onclick=async()=>{
+      if(pending.sending||expired(state)||currentKey!==state.room.key||state.pendingReply!==pending)return;
+      pending.sending=true;
+      try{
+        await sessions[viewer].conversation(state.conversationId).send(text);
+        if(state.pendingReply===pending){
+          if(pending.failed)setStatus(state,"");
+          pending.resolve();
+        }
+      }catch(e){
+        pending.sending=false;
+        if(expired(state)||state.pendingReply!==pending)return;
+        pending.failed=true;
+        setStatus(state,"回覆未送出，請再點一次。",true);
+        console.warn("快捷回覆發送失敗",e);
+      }
     };
     row.append(button);
   }
@@ -554,6 +585,7 @@ async function playRoom(state){
       state.chatbox=chatbox;
       if(currentKey===room.key)mountChat(state);
     };
+    const sentIds=new Map();
     const openingCount=room.openingCount??0;
     for(const [index,msg] of room.messages.entries()){
       if(expired(state))return;
@@ -582,23 +614,25 @@ async function playRoom(state){
         if(!state.chatbox)reveal();
         continue;
       }
-      const sent=await sessions[msg.user].conversation(id).send(msg.text);
+      const referencedMessage=sentIds.get(msg.replyTo);
+      const sent=await sessions[msg.user].conversation(id).send(referencedMessage?{text:msg.text,referencedMessage}:msg.text);
+      if(msg.key&&sent?.id)sentIds.set(msg.key,sent.id);
       if(expired(state))return;
       if(!opening&&!state.chatbox&&!(poster&&index===0))reveal();
       if(sent?.id)state.lastMessageId=sent.id;
       if(msg.reaction && sent?.id){
         const {emoji,by,instant}=msg.reaction;
-        const react=async user=>{
+        const react=async (user,i)=>{
           if(expired(state))return;
           try{
-            await sessions[user].conversation(id).message(sent.id).reactions(emoji).add();
+            await sessions[user].conversation(id).message(sent.id).reactions(Array.isArray(emoji)?emoji[i]:emoji).add();
           }catch(e){console.warn("Emoji 反應未成功",user,e);}
         };
         if(instant)await Promise.all(by.map(react));
         else for(const [i,user] of by.entries()){
           if(room.interactive)await wait(i===0?300:120);
           if(expired(state))return;
-          await react(user);
+          await react(user,i);
         }
       }
     }
@@ -613,7 +647,7 @@ async function playRoom(state){
     if(!expired(state)&&currentKey===room.key)$("chatArea").setAttribute("aria-busy","false");
     if(!expired(state)&&state.pendingBox&&!state.chatbox){
       state.chatbox=state.pendingBox;
-      if(currentKey===room.key)$("chatArea").replaceChildren(state.chatbox);
+      if(currentKey===room.key)mountChat(state);
     }
     if(!expired(state))setStatus(state,`連線／發送失敗：${e.message||e}`,true);
   }
@@ -631,12 +665,11 @@ function openRoom(room){
   if(!state){
     state={room,version,chatbox:null,status:"",error:false,completed:false,lastMessageId:null};
     roomStates.set(room.key,state);
-    $("chatArea").replaceChildren();
     setStatus(state,"正在連線 TalkJS…");
     playRoom(state);
   }else{
     state.toBottom=false;
-    if(state.chatbox)mountChat(state);else $("chatArea").replaceChildren();
+    if(state.chatbox)mountChat(state);
     setStatus(state,state.status,state.error);
     showReplies(state);
   }
@@ -654,6 +687,7 @@ $("back").onclick=()=>{
     const distance=list?Math.abs(scrollLimits(list).bottom-list.scrollTop):0;
     if((hasMessage||list) && (state.toBottom||distance<=8) && (state.room.interactive||state.completed||list))state.read=true;
   }
+  if(state?.chatbox)state.chatbox.hidden=true;
   $("resetAll").hidden=false;
   currentKey=null;
   $("chatPage").style.display="none";
